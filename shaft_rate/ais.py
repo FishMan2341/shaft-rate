@@ -13,6 +13,7 @@ import urllib.request
 import zlib
 from pathlib import Path
 
+NEW_FORMAT = dt.date(2022, 7, 1)  # from here on use NOAA's smaller zstd files; January-June 2024 zips now return 404
 BOX = (47.95, 48.90, -126.90, -125.40)
 UA = {"User-Agent": "research-script/1.0"}
 # cheap byte-level prefilter on latitude/longitude columns; exact limits applied after parsing
@@ -21,7 +22,7 @@ ROW25 = re.compile(rb"^(\d+),([^,\n]+),(-12[56]\.\d+),(4[78]\.\d+),([^\n]*)$", r
 
 
 def url(day: dt.date) -> str:
-    if day.year >= 2025:
+    if day >= NEW_FORMAT:
         return f"https://noaaocm.blob.core.windows.net/ais/csv2/csv{day.year}/ais-{day}.csv.zst"
     return f"https://coast.noaa.gov/htdata/CMSP/AISDataHandler/{day.year}/AIS_{day:%Y_%m_%d}.zip"
 
@@ -102,7 +103,7 @@ def fetch_day(day: dt.date, out: Path):
     if f.exists():
         return f
     with urllib.request.urlopen(urllib.request.Request(url(day), headers=UA), timeout=120) as r:
-        head, rows = filter_stream(_unzstd(r) if day.year >= 2025 else _unzip(r))
+        head, rows = filter_stream(_unzstd(r) if day >= NEW_FORMAT else _unzip(r))
     cols = [ALIAS.get(h, h) for h in head]
     ix = [cols.index(k) for k in KEEP]
     tmp = f.with_suffix(".part")

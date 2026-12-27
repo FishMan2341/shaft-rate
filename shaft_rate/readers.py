@@ -58,6 +58,13 @@ def rate(e, length):
     return float(F0[i]), float(s[i])
 
 
+def clearness(e, length, f, near=0.02):
+    """How far the chosen rate's score stands above the best alternative more than 2% away."""
+    s = comb(e) + prior(length)
+    i = int(np.abs(F0 - f).argmin())
+    return float(s[i] - s[np.abs(FR - FR[i]) > near].max())
+
+
 def slide(a, b):
     """ln(rate_b / rate_a) and its z-score, from the shift that best lines the two spectra up."""
     a, b = a[:HI] - a[:HI].mean(), b[:HI] - b[:HI].mean()

@@ -2,10 +2,13 @@
 import numpy as np
 
 from . import analysis as A
+from . import readers as R
 
 CONSTANT_RATE = ("POLAR ", "ALASKAN ")  # controllable-pitch and diesel-electric fleets: shaft speed does not follow ship speed
 PAIR_TOL = 0.01   # comb ratio and slide must agree within 1%
-Z_STRICT = 8.0    # strict match score for the different-ship test
+Z_PAIR = 5.0      # and the slide must score at least this
+Z_STRICT = 10.0   # strict match score for the different-ship test
+CLEAR = 1.0       # a reading must beat every other candidate rate by this much
 WEST = -0.09      # ln(distance per turn), westbound minus eastbound
 TYPICAL = (-0.01, 0.30)  # strong baseline: direction, and pull towards the class's typical speed
 CLASS_KN = {(7, 0): 12.7, (7, 1): 12.3, (8, 0): 11.6, (8, 1): 11.7}  # (AIS type decade, length >= 200 m)
@@ -19,6 +22,11 @@ def eligible(r):
     return not r.get("ghost") and 70 <= r["type"] < 90 and not r["name"].startswith(CONSTANT_RATE)
 
 
+def usable(rs):
+    """Readings that belong to the ship and are unambiguous; only these enter pairs."""
+    return [r for r in rs if r["own"] and R.clearness(r["c"][0].astype(float), r["L"], r["f"]) >= CLEAR]
+
+
 def table(pairs):
     """Per pair: ship, true change y, predictions, error arrays, and whether the pair passes the match rule."""
     x = np.array([A.ratios(a, b) for a, b in pairs]).reshape(-1, 3)
@@ -27,7 +35,7 @@ def table(pairs):
     pull = np.array([np.log(CLASS_KN[a["type"] // 10, int(a["L"] >= 200)] / a["v"]) for a, _ in pairs])
     dr = x[:, 0]
     return {"ship": np.array([a["mmsi"] for a, _ in pairs]), "y": y, "dw": dw, "dr": dr, "z": x[:, 2],
-            "keep": np.abs(dr - x[:, 1]) < PAIR_TOL,
+            "agree": np.abs(dr - x[:, 1]) < PAIR_TOL, "keep": (np.abs(dr - x[:, 1]) < PAIR_TOL) & (x[:, 2] >= Z_PAIR),
             "pred": {"propeller": dr + WEST * dw, "nochange": 0 * y, "typical": TYPICAL[0] * dw + TYPICAL[1] * pull,
                      "propeller_only": dr}}
 
@@ -53,7 +61,7 @@ def halves(rs):
 
 def score(rs, min_pairs, min_ships):
     al = [r for r in rs if eligible(r)]
-    own = [r for r in al if r["own"]]
+    own = usable(al)
     out = {"a_halves": halves(al)}
     g = [r for r in rs if r.get("ghost")]
     out["ghosts"] = {"n": len(g), "agree": sum(r["ok"] for r in g), "own": sum(r["own"] for r in g)}
