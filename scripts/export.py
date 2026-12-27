@@ -14,7 +14,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "data" / "lib")]
 import shaft_rate  # noqa: E402,F401
 import numpy as np  # noqa: E402
 import scipy.signal as ss  # noqa: E402
-from shaft_rate import analysis as A, mseed, passes, readers as R, score as S, spectra  # noqa: E402
+from shaft_rate import analysis as A, mseed, readers as R, score as S, spectra  # noqa: E402
 
 CREDIT = "Seismic data: Ocean Networks Canada, NEPTUNE network NV, doi:10.7914/SN/NV, CC BY 4.0. Ship tracks: NOAA Marine Cadastre AIS."
 SPEED, CLIP_S = 30, 24
@@ -24,7 +24,6 @@ marks = json.load(open(ROOT / "results" / sys.argv[2]))
 out = Path(sys.argv[3])
 (out / "audio").mkdir(parents=True, exist_ok=True)
 own = S.usable([r for r in rs if S.eligible(r)])
-per_turn = lambda r: r["v"] * passes.KN / r["f"]  # noqa: E731  metres of ground covered per propeller turn
 day = lambda r: dt.datetime.fromtimestamp(r["t"], dt.timezone.utc).strftime("%Y-%m-%d")  # noqa: E731
 
 pairs = A.ship_pairs(own)
@@ -39,13 +38,9 @@ label = {m: f"Ship {k + 1}" for k, m in enumerate(order)}
 
 
 def row(r):
-    return {"date": day(r), "rpm": round(r["f"] * 60, 1), "knots": round(r["v"], 1), "heading": "west" if S.west(r) else "east",
-            "metres_per_turn": round(per_turn(r), 2)}
+    return {"date": day(r), "rpm": round(r["f"] * 60, 1), "knots": round(r["v"], 1), "heading": "west" if S.west(r) else "east"}
 
 
-ships = [{"ship": label[m], "kind": "tanker" if next(iter(passing[m].values()))["type"] >= 80 else "cargo ship",
-          "length_m": int(round(next(iter(passing[m].values()))["L"], -1)),
-          "passes": [row(r) for r in sorted(passing[m].values(), key=lambda r: r["t"])]} for m in order]
 points = [{"rpm_change": round(float(T["dr"][i]), 4), "speed_change": round(float(T["y"][i]), 4), "turned_round": bool(T["dw"][i])} for i in good]
 
 
@@ -79,8 +74,8 @@ def tone(r):
         side = (np.abs(q - c) < 0.3 * r["f"] * SPEED) & (np.abs(q - c) > 0.012 * c)
         if near.any() and side.any():
             best = max(best, (float(db[near].max() - np.median(db[side])), c))
-    return (y * 32767).astype("<i2"), fs, {"seconds": round(len(y) / fs, 1), "peak_dbfs": round(20 * np.log10(np.abs(y).max()), 1),
-                                           "rms_dbfs": round(20 * np.log10(y.std()), 1), "clipped_samples": int((np.abs(y) >= 0.999).sum()),
+    return (y * 32767).astype("<i2"), fs, {"seconds": round(len(y) / fs, 1), "peak_dbfs": round(float(20 * np.log10(np.abs(y).max())), 1),
+                                           "rms_dbfs": round(float(20 * np.log10(y.std())), 1), "clipped_samples": int((np.abs(y) >= 0.999).sum()),
                                            "strongest_tone_hz": round(best[1]), "tone_above_neighbours_db": round(best[0], 1)}
 
 
@@ -104,10 +99,10 @@ for i in sorted(good, key=lambda i: -T["z"][i]):
     if len(demo) == 3:
         break
 
-meta = {"credit": CREDIT, "licence": "CC BY 4.0 (sound and spectra)", "note": "Ground speed, so currents and weather are included. Not evidence of hull condition, cargo or fuel use."}
+meta = {"credit": CREDIT, "licence": "CC BY 4.0 (sound and spectra)", "note": "The test of speed change from propeller change (mark b) FAILED. Do not present distance per turn as validated. "
+        "Demo pairs were picked for the clearest match, so they are not typical. Not evidence of hull condition, cargo or fuel use."}
 axis = {"first_hz": float(R.FG[0]), "ln_step": R.STEP * 4, "scale": 10}
 json.dump({**meta, "marks": marks}, open(out / "marks.json", "w"), indent=1)
-json.dump({**meta, "ships": ships}, open(out / "repeat_visits.json", "w"), separators=(",", ":"))
 json.dump({**meta, "pairs": points}, open(out / "pairs.json", "w"), separators=(",", ":"))
 json.dump({**meta, "axis": axis, "clip_speed": SPEED, "demos": demo}, open(out / "slide_demo.json", "w"), separators=(",", ":"))
 for d in demo:

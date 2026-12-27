@@ -46,3 +46,10 @@ Sensor NV.NCBC (seismometer, 398 m) and, for ships that pass it, NV.BACME (accel
     - (a) Halves agreed on 67.3% of 2,380 passes [65.3, 69.2]; chance 3.3%. Quiet moments accepted as own: 47 of 1,118 (4.2%), under the 5% limit.
     - (b) Mean error 7.5%, against 9.2% for no change (gain 1.7 points [-0.6, 4.3]) and 8.9% for the stronger baseline (gain 1.4 points [-0.2, 3.2]). Both intervals include zero, so it fails.
     - (c) Different ships passed the strict match 2.0% of the time [1.4, 2.5]; same-ship pairs 12.1% [7.3, 17.0].
+
+## After the test (exploratory, changes no mark)
+
+25. **One ship gave 45 of the 265 pairs**, and the propeller prediction did worse than "no change" on it. Counting each ship once: gain 2.9 points over no change [1.3, 4.5], 1.4 over the stronger baseline [-0.1, 2.8], still not clear of zero. Leaving that ship out, both intervals clear zero (2.9 [1.0, 4.8] and 2.0 [0.3, 3.5]), but that choice was made after seeing the result and does not count. Settling it needs new data and a fresh registration that weights ships equally.
+26. **Test ships changed speed less** than development ships: "no change" was wrong by 9.2% on average, against 13.1% in development. When speed barely changed (under 5%), the propeller prediction was worse (5.2% error against 2.2%). When it changed by 10-20%, it was better (6.5% against 13.5%).
+27. **Not done:** distance per turn over time and the fuel arithmetic. Both depended on mark (b) passing.
+28. **Clips and spectra** in `export/` are picked for the clearest matches, so they are not typical. Checked by measurement only: peak -1.5 dBFS, no clipped samples, strongest tone 10 to 29 dB above its neighbours at 173 to 402 Hz. Nobody has listened to them.

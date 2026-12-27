@@ -1,0 +1,135 @@
+{
+ "credit": "Seismic data: Ocean Networks Canada, NEPTUNE network NV, doi:10.7914/SN/NV, CC BY 4.0. Ship tracks: NOAA Marine Cadastre AIS.",
+ "licence": "CC BY 4.0 (sound and spectra)",
+ "note": "The test of speed change from propeller change (mark b) FAILED. Do not present distance per turn as validated. Demo pairs were picked for the clearest match, so they are not typical. Not evidence of hull condition, cargo or fuel use.",
+ "marks": {
+  "a_halves": {
+   "n": 2380,
+   "agree": [
+    0.673109243697479,
+    0.6531033727705016,
+    0.6921818326726005
+   ],
+   "chance": 0.03328544817352319,
+   "own": [
+    0.4584033613445378,
+    0.43690906785934197,
+    0.4791053412693123
+   ]
+  },
+  "ghosts": {
+   "n": 1118,
+   "agree": 493,
+   "own": 47
+  },
+  "b_speed": {
+   "pairs_before_rule": 348,
+   "pairs": 265,
+   "ships": 99,
+   "mean_abs_err": {
+    "propeller": 0.07520223053400421,
+    "typical": 0.08880463678047276,
+    "nochange": 0.09174901321387727,
+    "propeller_and_direction": 0.07801915269737443,
+    "propeller_only": 0.08442986097219139
+   },
+   "median_abs_err": {
+    "propeller": 0.052617506536318207,
+    "typical": 0.06955981043328187,
+    "nochange": 0.06910975053947628,
+    "propeller_and_direction": 0.04717918409947962,
+    "propeller_only": 0.05707608744871241
+   },
+   "gain_vs_nochange": [
+    0.01654678267987306,
+    -0.006226421066571962,
+    0.04329186085254003
+   ],
+   "gain_vs_typical": [
+    0.013602406246468553,
+    -0.0016096994497196645,
+    0.03157546693819699
+   ],
+   "secondary_propeller_and_direction_vs_typical": [
+    0.010785484083098333,
+    -0.007151573941245742,
+    0.03128519388931793
+   ],
+   "same_direction": {
+    "pairs": 165,
+    "corr": 0.4786386049952056,
+    "nochange": 0.08527390801599187,
+    "propeller_only": 0.06711486052235609
+   },
+   "enough": true
+  },
+  "c_match": {
+   "same": [
+    0.1206896551724138,
+    0.07251770107312755,
+    0.16996047430830039
+   ],
+   "different": [
+    0.019666666666666666,
+    0.014426150693568727,
+    0.025139267597822437
+   ],
+   "loose_same": 0.7614942528735632,
+   "loose_different": 0.4583333333333333
+  },
+  "absolute": {
+   "two_sensor_passes": 14,
+   "two_sensor_agree": 13,
+   "polar_rpm": [
+    63.0,
+    63.1,
+    63.1,
+    63.1,
+    63.3,
+    63.4,
+    63.5,
+    63.6,
+    105.6,
+    105.7,
+    105.7,
+    105.7,
+    105.7,
+    105.8,
+    105.8,
+    106.2,
+    107.2,
+    107.3,
+    108.7,
+    109.1,
+    109.8,
+    111.7,
+    126.4,
+    126.5,
+    126.5,
+    126.5,
+    126.5,
+    126.6,
+    126.6,
+    126.6,
+    126.6,
+    126.6,
+    126.6,
+    126.6,
+    126.6,
+    126.6,
+    126.6,
+    126.6,
+    126.7,
+    126.8,
+    127.1,
+    127.2
+   ]
+  },
+  "verdict": {
+   "a": "pass",
+   "b": "fail",
+   "quiet_moments_at_most_5_percent": true,
+   "c": "pass"
+  }
+ }
+}
