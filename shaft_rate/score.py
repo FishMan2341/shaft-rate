@@ -7,7 +7,7 @@ from . import readers as R
 CONSTANT_RATE = ("POLAR ", "ALASKAN ")  # controllable-pitch and diesel-electric fleets: shaft speed does not follow ship speed
 PAIR_TOL = 0.01   # comb ratio and slide must agree within 1%
 Z_PAIR = 5.0      # and the slide must score at least this
-Z_STRICT = 10.0   # strict match score for the different-ship test
+Z_STRICT = 9.0   # strict match score for the different-ship test
 CLEAR = 1.0       # a reading must beat every other candidate rate by this much
 WEST = -0.09      # ln(distance per turn), westbound minus eastbound
 TYPICAL = (-0.01, 0.30)  # strong baseline: direction, and pull towards the class's typical speed
