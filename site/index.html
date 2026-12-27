@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shaft Rate: hear a ship's propeller through an earthquake sensor</title>
+<meta name="description" content="A seafloor earthquake sensor off Vancouver Island picks up passing ships. This project read the propeller on 46% of passes, then failed to predict how much a ship's speed changed.">
+<meta name="theme-color" content="#F6CF1F">
+<link rel="canonical" href="https://fishman2341.github.io/shaft-rate/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Shaft Rate">
+<meta property="og:title" content="Hear a ship's propeller through an earthquake sensor">
+<meta property="og:description" content="Read on 46% of ship passes. The next step, predicting ship speed from it, failed its test.">
+<meta property="og:url" content="https://fishman2341.github.io/shaft-rate/">
+<meta property="og:image" content="https://fishman2341.github.io/shaft-rate/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="Black stripes on yellow, bending like a ship's wake: twelve minutes of one ship passing a seafloor earthquake sensor.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/routed-gothic.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <a class="name" href="#main">Shaft Rate</a>
+  <nav aria-label="Page">
+    <a href="#result">Result</a>
+    <a href="#failed">What failed</a>
+    <a href="#method">Method</a>
+  </nav>
+</header>
+
+<main id="main" tabindex="-1">
+<section class="hero" aria-labelledby="h1">
+  <div class="hero-top">
+    <h1 id="h1">Hear a ship's propeller through an earthquake sensor</h1>
+    <div class="hero-side">
+      <p>12 minutes of one ship passing, recorded on the seafloor off Vancouver Island. The real hum is too low for most ears, so it plays <strong>30 times faster</strong>.</p>
+      <p>The code tied a propeller reading to the ship on 46% of passes. Using that reading to predict ship speed failed.</p>
+      <div class="play">
+        <button class="btn solid" id="play" type="button">Play with sound</button>
+        <button class="btn" id="mute" type="button">Play silently</button>
+      </div>
+    </div>
+  </div>
+  <div class="drum" id="drum">
+    <canvas id="record" tabindex="0" role="slider" aria-orientation="vertical" aria-label="Position in the recording" aria-valuemin="0" aria-valuemax="24" aria-valuenow="0" aria-valuetext="Start, 6 minutes before the ship is closest"></canvas>
+    <noscript><img src="record.png" alt="Black stripes on yellow that lean in, straighten and lean out as the ship passes."></noscript>
+    <p class="plate p1">6 minutes before</p>
+    <p class="plate p2">Ship closest</p>
+    <p class="plate p3">6 minutes after</p>
+  </div>
+  <div class="hero-foot">
+    <p class="read">Each line is 8 turns of the propeller, laid under the last one. Its beats stack into stripes. They lean one way as the ship approaches and the other way as it leaves.</p>
+    <fieldset class="pick" id="pass">
+      <legend>Same ship, two days</legend>
+      <label><input type="radio" name="pass" value="0"><span>13 Aug 2024</span></label>
+      <label><input type="radio" name="pass" value="1" checked><span>4 Aug 2025</span></label>
+    </fieldset>
+    <p class="credit">Sound: <a href="https://doi.org/10.7914/SN/NV">Ocean Networks Canada, NEPTUNE seismic stations</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Filtered, levelled and sped up 30 times.</p>
+  </div>
+</section>
+
+<section class="slide" aria-labelledby="h-slide">
+  <div class="wrap">
+    <div class="slide-head">
+      <h2 id="h-slide">Slide one pass over the other until the lines lock</h2>
+      <p>A turning propeller hums at its own turning rate, at its <dfn>blade rate</dfn> (turns times number of blades) and at multiples of both. Each spike is one of those notes. If the propeller turned slower on the second day, every note sits a little to the left. Drag the blue pass right to find out how much.</p>
+    </div>
+  </div>
+  <div class="strip" id="strip">
+    <canvas id="spectra" aria-hidden="true"></canvas>
+    <p class="tag ta" id="ta">13 Aug 2024</p>
+    <p class="tag tb" id="tb">4 Aug 2025</p>
+    <p class="grab" aria-hidden="true"><span>drag</span></p>
+  </div>
+  <div class="wrap">
+    <div class="hz" id="hz" aria-hidden="true"></div>
+    <div class="desk">
+      <div class="control">
+        <label for="shift">Slide the second pass</label>
+        <input id="shift" type="range" min="-100" max="100" step="1" value="0">
+        <canvas id="match" aria-hidden="true"></canvas>
+        <p class="match-key">How well the two passes match at each position. The tallest peak is the answer.</p>
+        <div class="desk-buttons">
+          <button class="btn" id="lock" type="button">Line them up for me</button>
+          <fieldset class="pick" id="ships"><legend>Try another ship</legend></fieldset>
+        </div>
+      </div>
+      <div class="answer">
+        <p class="big" id="change">0.0%</p>
+        <p id="verdict" aria-live="polite">As recorded. The lines don't meet yet.</p>
+      </div>
+    </div>
+    <p class="note">These three pairs were picked for their clear lines. Most passes are messier. Spectra: Ocean Networks Canada, CC BY 4.0. Ships are numbered because this is about the method, and nothing here says how well any ship is run.</p>
+  </div>
+</section>
+
+<section class="result" id="result" aria-labelledby="h-result">
+  <div class="wrap">
+    <h2 id="h-result">The strict reading accepted 46% of ship passes and 4% of empty moments</h2>
+    <p class="lede">The test ran on June 2024 to December 2025. The rules and pass marks were written down before any of that data was downloaded, and it was scored once.</p>
+    <div class="tallies">
+      <h3>Strict reading: the two halves of a pass agree, and the hum carries this ship's own Doppler shift</h3>
+      <div class="tally"><p>Ship passing</p><svg viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true"><path class="down" d="M465 39V31M475 39V31M485 39V31M495 39V31M505 39V31M515 39V31M525 39V31M535 39V31M545 39V31M555 39V31M565 39V31M575 39V31M585 39V31M595 39V31M605 39V31M615 39V31M625 39V31M635 39V31M645 39V31M655 39V31M665 39V31M675 39V31M685 39V31M695 39V31M705 39V31M715 39V31M725 39V31M735 39V31M745 39V31M755 39V31M765 39V31M775 39V31M785 39V31M795 39V31M805 39V31M815 39V31M825 39V31M835 39V31M845 39V31M855 39V31M865 39V31M875 39V31M885 39V31M895 39V31M905 39V31M915 39V31M925 39V31M935 39V31M945 39V31M955 39V31M965 39V31M975 39V31M985 39V31M995 39V31"/><path class="up" d="M5 39V3M15 39V3M25 39V3M35 39V3M45 39V3M55 39V3M65 39V3M75 39V3M85 39V3M95 39V3M105 39V3M115 39V3M125 39V3M135 39V3M145 39V3M155 39V3M165 39V3M175 39V3M185 39V3M195 39V3M205 39V3M215 39V3M225 39V3M235 39V3M245 39V3M255 39V3M265 39V3M275 39V3M285 39V3M295 39V3M305 39V3M315 39V3M325 39V3M335 39V3M345 39V3M355 39V3M365 39V3M375 39V3M385 39V3M395 39V3M405 39V3M415 39V3M425 39V3M435 39V3M445 39V3M455 39V3"/></svg><p class="n"><b>45.8%</b> 1,091 of 2,380</p></div>
+      <div class="tally"><p>No large ship near</p><svg viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true"><path class="down" d="M45 39V31M55 39V31M65 39V31M75 39V31M85 39V31M95 39V31M105 39V31M115 39V31M125 39V31M135 39V31M145 39V31M155 39V31M165 39V31M175 39V31M185 39V31M195 39V31M205 39V31M215 39V31M225 39V31M235 39V31M245 39V31M255 39V31M265 39V31M275 39V31M285 39V31M295 39V31M305 39V31M315 39V31M325 39V31M335 39V31M345 39V31M355 39V31M365 39V31M375 39V31M385 39V31M395 39V31M405 39V31M415 39V31M425 39V31M435 39V31M445 39V31M455 39V31M465 39V31M475 39V31M485 39V31M495 39V31M505 39V31M515 39V31M525 39V31M535 39V31M545 39V31M555 39V31M565 39V31M575 39V31M585 39V31M595 39V31M605 39V31M615 39V31M625 39V31M635 39V31M645 39V31M655 39V31M665 39V31M675 39V31M685 39V31M695 39V31M705 39V31M715 39V31M725 39V31M735 39V31M745 39V31M755 39V31M765 39V31M775 39V31M785 39V31M795 39V31M805 39V31M815 39V31M825 39V31M835 39V31M845 39V31M855 39V31M865 39V31M875 39V31M885 39V31M895 39V31M905 39V31M915 39V31M925 39V31M935 39V31M945 39V31M955 39V31M965 39V31M975 39V31M985 39V31M995 39V31"/><path class="up" d="M5 39V3M15 39V3M25 39V3M35 39V3"/></svg><p class="n"><b>4.2%</b> 47 of 1,118</p></div>
+      <h3>Loose reading: the two halves agree</h3>
+      <div class="tally"><p>Ship passing</p><svg viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true"><path class="down" d="M675 39V31M685 39V31M695 39V31M705 39V31M715 39V31M725 39V31M735 39V31M745 39V31M755 39V31M765 39V31M775 39V31M785 39V31M795 39V31M805 39V31M815 39V31M825 39V31M835 39V31M845 39V31M855 39V31M865 39V31M875 39V31M885 39V31M895 39V31M905 39V31M915 39V31M925 39V31M935 39V31M945 39V31M955 39V31M965 39V31M975 39V31M985 39V31M995 39V31"/><path class="up" d="M5 39V3M15 39V3M25 39V3M35 39V3M45 39V3M55 39V3M65 39V3M75 39V3M85 39V3M95 39V3M105 39V3M115 39V3M125 39V3M135 39V3M145 39V3M155 39V3M165 39V3M175 39V3M185 39V3M195 39V3M205 39V3M215 39V3M225 39V3M235 39V3M245 39V3M255 39V3M265 39V3M275 39V3M285 39V3M295 39V3M305 39V3M315 39V3M325 39V3M335 39V3M345 39V3M355 39V3M365 39V3M375 39V3M385 39V3M395 39V3M405 39V3M415 39V3M425 39V3M435 39V3M445 39V3M455 39V3M465 39V3M475 39V3M485 39V3M495 39V3M505 39V3M515 39V3M525 39V3M535 39V3M545 39V3M555 39V3M565 39V3M575 39V3M585 39V3M595 39V3M605 39V3M615 39V3M625 39V3M635 39V3M645 39V3M655 39V3M665 39V3"/></svg><p class="n"><b>67.3%</b> 1,602 of 2,380</p></div>
+      <div class="tally"><p>No large ship near</p><svg viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true"><path class="down" d="M445 39V31M455 39V31M465 39V31M475 39V31M485 39V31M495 39V31M505 39V31M515 39V31M525 39V31M535 39V31M545 39V31M555 39V31M565 39V31M575 39V31M585 39V31M595 39V31M605 39V31M615 39V31M625 39V31M635 39V31M645 39V31M655 39V31M665 39V31M675 39V31M685 39V31M695 39V31M705 39V31M715 39V31M725 39V31M735 39V31M745 39V31M755 39V31M765 39V31M775 39V31M785 39V31M795 39V31M805 39V31M815 39V31M825 39V31M835 39V31M845 39V31M855 39V31M865 39V31M875 39V31M885 39V31M895 39V31M905 39V31M915 39V31M925 39V31M935 39V31M945 39V31M955 39V31M965 39V31M975 39V31M985 39V31M995 39V31"/><path class="up" d="M5 39V3M15 39V3M25 39V3M35 39V3M45 39V3M55 39V3M65 39V3M75 39V3M85 39V3M95 39V3M105 39V3M115 39V3M125 39V3M135 39V3M145 39V3M155 39V3M165 39V3M175 39V3M185 39V3M195 39V3M205 39V3M215 39V3M225 39V3M235 39V3M245 39V3M255 39V3M265 39V3M275 39V3M285 39V3M295 39V3M305 39V3M315 39V3M325 39V3M335 39V3M345 39V3M355 39V3M365 39V3M375 39V3M385 39V3M395 39V3M405 39V3M415 39V3M425 39V3M435 39V3"/></svg><p class="n"><b>44.1%</b> 493 of 1,118</p></div>
+    </div>
+    <div class="two">
+      <div>
+        <h3>Why the lower number leads</h3>
+        <p>The registered pass mark was the loose one, and it passed. Each half of a pass was read separately, and on 67.3% of 2,380 passes the two propeller speeds agreed within 1%. Halves taken from different ships agreed 3.3% of the time.</p>
+        <p>But two halves also agreed in 44.1% of moments with no large ship within 12&nbsp;km. Other machines hum steadily too. So agreement proves a steady machine was heard, and leaves open which one.</p>
+      </div>
+      <div>
+        <h3>What the strict reading adds</h3>
+        <p><dfn>Doppler shift</dfn> is the slight drop in pitch as something passes you, like a siren. Large ships broadcast their position by radio, a system called <dfn>AIS</dfn>, so the code can work out the shift to expect from each ship and check for it.</p>
+        <p>This was registered as a condition on the claim: accept more than 5% of empty moments and the claim is withdrawn. It accepted 4.2%. The 45.8% had no pass mark. It is the share of passes that got through.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="failed" id="failed" aria-labelledby="h-failed">
+  <div class="wrap">
+    <h2 id="h-failed">It failed to predict how much a ship's speed changed</h2>
+    <p class="lede">So it cannot show that a ship is working harder, burning more fuel or dragging a fouled hull.</p>
+    <div class="failed-grid">
+      <div class="failed-text">
+        <p>If a propeller turns 10% slower, the ship should slow down by some amount too. The code tried to predict that amount for 265 pairs of passes by 99 ships.</p>
+        <p>Its average error was 7.5%. Assuming the ship's speed never changes gives 9.2%. A stronger guess, using the kind of ship, its direction and its first speed, gives 8.9%.</p>
+        <p>The propeller came out ahead, by a margin that luck could explain. The registered rule was that both leads had to be clear of zero. Neither was.</p>
+        <div class="lead" role="group" aria-label="Lead of the propeller prediction, with 95% ranges">
+          <div class="lead-row"><p>Lead over assuming no change<strong>1.7 points <span>(−0.6 to 4.3)</span></strong></p><div class="lead-line"><i class="zero" style="left:25.0%"></i><i class="span" style="left:17.22%;width:61.89%"></i><i class="dot" style="left:45.68%"></i></div></div>
+<div class="lead-row"><p>Lead over the stronger guess<strong>1.4 points <span>(−0.2 to 3.2)</span></strong></p><div class="lead-line"><i class="zero" style="left:25.0%"></i><i class="span" style="left:22.99%;width:41.48%"></i><i class="dot" style="left:42.0%"></i></div></div>
+<div class="lead-axis" aria-hidden="true"><span style="left:0.0%">−2</span><span style="left:25.0%">0</span><span style="left:50.0%">2</span><span style="left:75.0%">4</span><span style="left:100.0%">6</span></div>
+          <p class="lead-key">Percentage points of error saved, with 95% range</p>
+        </div>
+        <p class="after"><strong>Worked out afterwards, so it changes nothing.</strong> One ship supplied 45 of the 265 pairs. Counting each ship once, the lead over "no change" is 2.9 points (1.3 to 4.5). The lead over the stronger guess is 1.4 (−0.1 to 2.8), which still includes zero.</p>
+      </div>
+      <figure class="cloud">
+        <h3 id="scatter-title">265 pairs: change in propeller speed against change in ship speed</h3>
+        <div class="cloud-plot">
+          <svg id="scatter" viewBox="0 0 800 900" data-lim="40" data-up="35" role="img" aria-labelledby="scatter-title"><path class="grid" d="M400.0 0V900.0M0 350.0H800.0"/><path class="same" d="M0 750.0L750.0 0"/><g><circle cx="557.5" cy="249.6" r="7"/><circle cx="400.5" cy="359.8" r="7"/><circle cx="434.5" cy="372.8" r="7"/><circle cx="488.5" cy="243.1" r="7"/><circle cx="288.0" cy="600.1" r="7"/><circle cx="331.5" cy="541.1" r="7"/><circle cx="248.0" cy="586.7" r="7"/><circle cx="402.5" cy="436.4" r="7"/><circle cx="400.0" cy="387.6" r="7"/><circle cx="461.5" cy="478.7" r="7"/><circle cx="398.0" cy="382.1" r="7"/><circle cx="509.5" cy="361.9" r="7"/><circle cx="400.0" cy="377.7" r="7"/><circle cx="357.0" cy="442.4" r="7"/><circle cx="357.0" cy="414.7" r="7"/><circle cx="398.0" cy="488.2" r="7"/><circle cx="337.0" cy="389.3" r="7"/><circle cx="39.0" cy="708.8" r="7"/><circle cx="398.0" cy="369.2" r="7"/><circle cx="274.5" cy="493.8" r="7"/><circle cx="404.0" cy="436.2" r="7"/><circle cx="279.5" cy="480.7" r="7"/><circle cx="339.0" cy="251.1" r="7"/><circle cx="41.0" cy="570.6" r="7"/><circle cx="400.0" cy="231.0" r="7"/><circle cx="276.5" cy="355.6" r="7"/><circle cx="406.0" cy="298.0" r="7"/><circle cx="281.5" cy="342.5" r="7"/><circle cx="102.0" cy="669.5" r="7"/><circle cx="461.0" cy="330.0" r="7"/><circle cx="337.5" cy="454.5" r="7"/><circle cx="467.0" cy="396.9" r="7"/><circle cx="342.5" cy="441.5" r="7"/><circle cx="759.0" cy="10.5" r="7"/><circle cx="635.5" cy="135.0" r="7"/><circle cx="765.0" cy="77.4" r="7"/><circle cx="640.5" cy="122.0" r="7"/><circle cx="276.5" cy="474.6" r="7"/><circle cx="406.0" cy="417.0" r="7"/><circle cx="281.5" cy="461.5" r="7"/><circle cx="529.5" cy="292.4" r="7"/><circle cx="405.0" cy="336.9" r="7"/><circle cx="275.5" cy="394.5" r="7"/><circle cx="59.0" cy="690.0" r="7"/><circle cx="239.0" cy="529.7" r="7"/><circle cx="580.0" cy="189.7" r="7"/><circle cx="318.5" cy="454.6" r="7"/><circle cx="617.0" cy="258.0" r="7"/><circle cx="513.5" cy="399.9" r="7"/><circle cx="296.5" cy="491.9" r="7"/><circle cx="350.5" cy="504.9" r="7"/><circle cx="44.0" cy="46.7" r="7"/><circle cx="286.5" cy="485.5" r="7"/><circle cx="399.5" cy="366.0" r="7"/><circle cx="400.5" cy="324.7" r="7"/><circle cx="400.5" cy="371.0" r="7"/><circle cx="400.0" cy="396.3" r="7"/><circle cx="402.5" cy="575.9" r="7"/><circle cx="402.5" cy="529.6" r="7"/><circle cx="455.5" cy="357.4" r="7"/><circle cx="503.5" cy="252.3" r="7"/><circle cx="450.0" cy="275.2" r="7"/><circle cx="400.0" cy="354.7" r="7"/><circle cx="448.0" cy="244.8" r="7"/><circle cx="394.5" cy="267.7" r="7"/><circle cx="344.5" cy="347.2" r="7"/><circle cx="346.5" cy="372.9" r="7"/><circle cx="296.5" cy="452.4" r="7"/><circle cx="350.0" cy="429.5" r="7"/><circle cx="503.0" cy="220.0" r="7"/><circle cx="617.0" cy="629.2" r="7"/><circle cx="395.0" cy="652.8" r="7"/><circle cx="618.5" cy="248.7" r="7"/><circle cx="397.0" cy="363.9" r="7"/><circle cx="446.5" cy="264.3" r="7"/><circle cx="259.0" cy="480.6" r="7"/><circle cx="193.5" cy="501.4" r="7"/><circle cx="334.5" cy="370.8" r="7"/><circle cx="398.5" cy="370.1" r="7"/><circle cx="154.0" cy="656.2" r="7"/><circle cx="380.0" cy="428.4" r="7"/><circle cx="454.5" cy="427.2" r="7"/><circle cx="336.0" cy="485.8" r="7"/><circle cx="219.5" cy="538.4" r="7"/><circle cx="229.5" cy="535.3" r="7"/><circle cx="320.0" cy="664.7" r="7"/><circle cx="410.0" cy="346.9" r="7"/><circle cx="500.5" cy="476.3" r="7"/><circle cx="490.5" cy="479.3" r="7"/><circle cx="408.5" cy="372.7" r="7"/><circle cx="403.0" cy="397.0" r="7"/><circle cx="399.5" cy="428.0" r="7"/><circle cx="399.5" cy="351.7" r="7"/><circle cx="406.0" cy="378.5" r="7"/><circle cx="399.5" cy="353.3" r="7"/><circle cx="400.0" cy="382.2" r="7"/><circle cx="293.5" cy="396.2" r="7"/><circle cx="394.5" cy="374.3" r="7"/><circle cx="391.0" cy="405.3" r="7"/><circle cx="391.0" cy="329.1" r="7"/><circle cx="397.5" cy="355.8" r="7"/><circle cx="391.0" cy="330.6" r="7"/><circle cx="304.0" cy="357.2" r="7"/><circle cx="391.5" cy="359.6" r="7"/><circle cx="285.0" cy="373.5" r="7"/><circle cx="396.5" cy="381.0" r="7"/><circle cx="396.5" cy="304.7" r="7"/><circle cx="403.0" cy="331.5" r="7"/><circle cx="396.5" cy="306.3" r="7"/><circle cx="309.5" cy="332.9" r="7"/><circle cx="397.0" cy="335.2" r="7"/><circle cx="290.5" cy="349.2" r="7"/><circle cx="400.0" cy="273.7" r="7"/><circle cx="406.5" cy="300.5" r="7"/><circle cx="400.0" cy="275.3" r="7"/><circle cx="313.0" cy="301.9" r="7"/><circle cx="400.5" cy="304.3" r="7"/><circle cx="294.0" cy="318.2" r="7"/><circle cx="406.5" cy="376.8" r="7"/><circle cx="400.0" cy="351.6" r="7"/><circle cx="313.0" cy="378.2" r="7"/><circle cx="400.5" cy="380.5" r="7"/><circle cx="294.0" cy="394.4" r="7"/><circle cx="393.5" cy="324.8" r="7"/><circle cx="306.5" cy="351.4" r="7"/><circle cx="394.0" cy="353.7" r="7"/><circle cx="287.5" cy="367.7" r="7"/><circle cx="313.0" cy="376.6" r="7"/><circle cx="400.5" cy="379.0" r="7"/><circle cx="294.0" cy="392.9" r="7"/><circle cx="487.5" cy="352.3" r="7"/><circle cx="381.0" cy="366.3" r="7"/><circle cx="293.5" cy="363.9" r="7"/><circle cx="427.5" cy="355.8" r="7"/><circle cx="484.5" cy="312.1" r="7"/><circle cx="400.0" cy="596.8" r="7"/><circle cx="393.0" cy="379.0" r="7"/><circle cx="390.0" cy="331.2" r="7"/><circle cx="415.0" cy="276.1" r="7"/><circle cx="425.0" cy="294.9" r="7"/><circle cx="413.0" cy="372.4" r="7"/><circle cx="272.0" cy="441.5" r="7"/><circle cx="301.5" cy="481.4" r="7"/><circle cx="611.5" cy="707.0" r="7"/><circle cx="329.0" cy="563.2" r="7"/><circle cx="250.5" cy="476.4" r="7"/><circle cx="259.0" cy="419.1" r="7"/><circle cx="634.0" cy="749.0" r="7"/><circle cx="288.5" cy="459.1" r="7"/><circle cx="598.5" cy="684.6" r="7"/><circle cx="316.0" cy="540.8" r="7"/><circle cx="237.5" cy="454.0" r="7"/><circle cx="429.5" cy="389.9" r="7"/><circle cx="739.5" cy="615.5" r="7"/><circle cx="457.0" cy="471.7" r="7"/><circle cx="378.5" cy="384.9" r="7"/><circle cx="364.5" cy="285.7" r="7"/><circle cx="427.5" cy="431.7" r="7"/><circle cx="349.0" cy="345.0" r="7"/><circle cx="437.5" cy="330.3" r="7"/><circle cx="489.0" cy="239.9" r="7"/><circle cx="451.5" cy="259.7" r="7"/><circle cx="452.5" cy="451.7" r="7"/><circle cx="344.5" cy="510.1" r="7"/><circle cx="177.5" cy="541.6" r="7"/><circle cx="474.0" cy="298.1" r="7"/><circle cx="400.5" cy="369.3" r="7"/><circle cx="623.0" cy="177.7" r="7"/><circle cx="326.5" cy="421.3" r="7"/><circle cx="423.5" cy="382.0" r="7"/><circle cx="439.5" cy="371.6" r="7"/><circle cx="316.0" cy="459.1" r="7"/><circle cx="336.0" cy="423.2" r="7"/><circle cx="370.5" cy="465.6" r="7"/><circle cx="411.0" cy="390.4" r="7"/><circle cx="297.0" cy="458.0" r="7"/><circle cx="434.5" cy="392.5" r="7"/><circle cx="475.0" cy="317.2" r="7"/><circle cx="361.0" cy="384.8" r="7"/><circle cx="440.5" cy="274.8" r="7"/><circle cx="326.5" cy="342.3" r="7"/><circle cx="286.0" cy="417.6" r="7"/><circle cx="396.5" cy="451.3" r="7"/><circle cx="401.5" cy="375.9" r="7"/><circle cx="404.0" cy="460.9" r="7"/><circle cx="405.0" cy="274.5" r="7"/><circle cx="402.5" cy="435.0" r="7"/><circle cx="381.5" cy="319.4" r="7"/><circle cx="515.0" cy="270.9" r="7"/><circle cx="312.0" cy="233.1" r="7"/><circle cx="323.5" cy="345.6" r="7"/><circle cx="484.0" cy="326.5" r="7"/><circle cx="488.5" cy="207.7" r="7"/><circle cx="404.5" cy="231.2" r="7"/><circle cx="448.5" cy="257.2" r="7"/><circle cx="399.5" cy="357.5" r="7"/><circle cx="400.5" cy="212.3" r="7"/><circle cx="438.5" cy="264.3" r="7"/><circle cx="313.0" cy="681.4" r="7"/><circle cx="377.5" cy="147.7" r="7"/><circle cx="309.0" cy="258.5" r="7"/><circle cx="331.5" cy="460.9" r="7"/><circle cx="413.0" cy="241.8" r="7"/><circle cx="424.0" cy="215.0" r="7"/><circle cx="460.0" cy="353.7" r="7"/><circle cx="443.5" cy="313.0" r="7"/><circle cx="504.5" cy="395.1" r="7"/><circle cx="488.0" cy="354.5" r="7"/><circle cx="383.5" cy="309.3" r="7"/><circle cx="400.0" cy="444.0" r="7"/><circle cx="314.0" cy="320.4" r="7"/><circle cx="397.5" cy="80.9" r="7"/><circle cx="419.0" cy="597.0" r="7"/><circle cx="429.5" cy="325.5" r="7"/><circle cx="410.5" cy="78.5" r="7"/><circle cx="354.5" cy="472.3" r="7"/><circle cx="436.0" cy="479.8" r="7"/><circle cx="481.5" cy="357.6" r="7"/><circle cx="273.0" cy="447.6" r="7"/><circle cx="364.5" cy="299.0" r="7"/><circle cx="491.5" cy="201.4" r="7"/><circle cx="400.0" cy="342.4" r="7"/><circle cx="441.0" cy="353.4" r="7"/><circle cx="421.5" cy="568.4" r="7"/><circle cx="414.0" cy="334.5" r="7"/><circle cx="518.0" cy="277.8" r="7"/><circle cx="400.0" cy="362.2" r="7"/><circle cx="399.5" cy="516.4" r="7"/><circle cx="399.5" cy="504.2" r="7"/><circle cx="370.5" cy="332.5" r="7"/><circle cx="313.5" cy="354.6" r="7"/><circle cx="343.0" cy="372.2" r="7"/><circle cx="405.0" cy="341.4" r="7"/><circle cx="402.0" cy="483.3" r="7"/><circle cx="117.0" cy="730.8" r="7"/><circle cx="472.0" cy="343.5" r="7"/><circle cx="452.5" cy="357.4" r="7"/><circle cx="453.5" cy="183.4" r="7"/><circle cx="335.5" cy="602.2" r="7"/><circle cx="406.0" cy="423.8" r="7"/><circle cx="390.5" cy="490.7" r="7"/><circle cx="428.5" cy="486.2" r="7"/><circle cx="401.0" cy="423.6" r="7"/><circle cx="425.5" cy="206.3" r="7"/><circle cx="421.0" cy="418.5" r="7"/><circle cx="378.0" cy="427.3" r="7"/><circle cx="523.0" cy="343.8" r="7"/><circle cx="408.5" cy="367.6" r="7"/><circle cx="537.0" cy="374.5" r="7"/><circle cx="285.5" cy="373.8" r="7"/><circle cx="414.0" cy="380.8" r="7"/><circle cx="528.5" cy="356.9" r="7"/><circle cx="405.0" cy="419.6" r="7"/><circle cx="312.5" cy="406.7" r="7"/><circle cx="400.0" cy="311.7" r="7"/><circle cx="604.0" cy="868.7" r="7"/><circle cx="465.5" cy="372.8" r="7"/><circle cx="625.0" cy="188.3" r="7"/><circle cx="606.0" cy="186.5" r="7"/><circle cx="381.0" cy="348.2" r="7"/><circle cx="505.0" cy="373.6" r="7"/><circle cx="385.5" cy="583.3" r="7"/><circle cx="404.5" cy="370.0" r="7"/><circle cx="398.5" cy="387.5" r="7"/></g><circle class="mine" cx="312.5" cy="379.9" r="13"/></svg>
+          <p class="ax top">Ship faster</p><p class="ax bottom">Ship slower</p><p class="ax left">Propeller slower</p><p class="ax right">Propeller faster</p>
+          <p class="ax mine-label" style="left:39.06%;top:42.21%">Ship 1, above</p>
+          <p class="tip" id="tip" hidden></p>
+        </div>
+        <figcaption>On the slanted line, ship and propeller change by the same share. The pairs scatter too widely around it. <a href="pairs.csv">Get the 265 pairs as CSV</a></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="rough" aria-labelledby="h-rough">
+  <div class="wrap rough-grid">
+    <div>
+      <h2 id="h-rough">Some readings land on half the true speed</h2>
+      <p>One group of tankers has engines rated at 127 turns a minute, connected straight to the propeller. Of 42 readings of those ships, 20 came out at 126 to 127. Another 8 came out at half that, a known fault of the reader. The other 14 sit between 105 and 112 and may be real slower running.</p>
+      <p>When two sensors 15 km apart both read the same pass, they agreed within 1% on 13 of 14.</p>
+    </div>
+    <div class="rated" role="img" aria-label="42 readings by propeller speed: 8 near 63 turns a minute, 14 between 105 and 112, 20 at 126 to 127.">
+      <svg viewBox="0 0 350 200" aria-hidden="true"><circle cx="15" cy="195" r="4"/><circle cx="15" cy="185" r="4"/><circle cx="15" cy="175" r="4"/><circle cx="15" cy="165" r="4"/><circle cx="15" cy="155" r="4"/><circle cx="15" cy="145" r="4"/><circle cx="15" cy="135" r="4"/><circle cx="15" cy="125" r="4"/><circle cx="225" cy="195" r="4"/><circle cx="225" cy="185" r="4"/><circle cx="225" cy="175" r="4"/><circle cx="225" cy="165" r="4"/><circle cx="225" cy="155" r="4"/><circle cx="225" cy="145" r="4"/><circle cx="225" cy="135" r="4"/><circle cx="235" cy="195" r="4"/><circle cx="235" cy="185" r="4"/><circle cx="235" cy="175" r="4"/><circle cx="245" cy="195" r="4"/><circle cx="245" cy="185" r="4"/><circle cx="245" cy="175" r="4"/><circle cx="255" cy="195" r="4"/><circle cx="335" cy="195" r="4"/><circle cx="335" cy="185" r="4"/><circle cx="335" cy="175" r="4"/><circle cx="335" cy="165" r="4"/><circle cx="335" cy="155" r="4"/><circle cx="335" cy="145" r="4"/><circle cx="335" cy="135" r="4"/><circle cx="335" cy="125" r="4"/><circle cx="335" cy="115" r="4"/><circle cx="335" cy="105" r="4"/><circle cx="335" cy="95" r="4"/><circle cx="335" cy="85" r="4"/><circle cx="335" cy="75" r="4"/><circle cx="335" cy="65" r="4"/><circle cx="335" cy="55" r="4"/><circle cx="335" cy="45" r="4"/><circle cx="335" cy="35" r="4"/><circle cx="335" cy="25" r="4"/><circle cx="335" cy="15" r="4"/><circle cx="335" cy="5" r="4"/></svg><div class="rated-axis" aria-hidden="true"><span style="left:0.00%">60</span><span style="left:14.29%">70</span><span style="left:28.57%">80</span><span style="left:42.86%">90</span><span style="left:57.14%">100</span><span style="left:71.43%">110</span><span style="left:85.71%">120</span><span style="left:100.00%">130</span></div>
+      <p>Turns a minute, one dot per reading</p>
+    </div>
+  </div>
+</section>
+
+<section class="why" aria-labelledby="h-why">
+  <div class="wrap">
+    <h2 id="h-why">Could someone who rents a ship use this?</h2>
+    <div class="two">
+      <p>A <dfn>charterer</dfn> rents a ship, often on a promise about its speed and fuel use. When the two sides argue about that promise, they argue over the owner's own engine logs. Would a free reading of propeller speed, taken from outside the ship, help as a second opinion?</p>
+      <p>That is a question. Nobody in the industry has been asked. Reading the propeller would be the first step, and this test shows the next step, from propeller to performance, isn't there yet.</p>
+    </div>
+  </div>
+</section>
+
+<section class="method" id="method" aria-labelledby="h-method">
+  <div class="wrap">
+    <h2 id="h-method">Method, limits and earlier work</h2>
+    <dl>
+      <dt>How a pass is read</dt>
+      <dd>AIS gives the ship's distance from the sensor, minute by minute. The code uses it to undo the Doppler shift for that ship only, so its notes sharpen and everything else smears. It then looks for a set of evenly spaced notes, whose spacing is the propeller's turning rate. The ship's speed always comes from AIS, never from the sound.</dd>
+      <dt>What counts</dt>
+      <dd>Cargo ships and tankers at least 130 m long, making 6 knots or more, passing within 8 km of one of two sensors. A pass picked up by both sensors counts twice. The empty moments all come from one sensor. The 45.8% has a 95% range of 43.7 to 47.9, and the 67.3% a range of 65.3 to 69.2.</dd>
+      <dt>The third mark</dt>
+      <dd>A rule for telling ships apart passed. Pairs of different ships met it 2.0% of the time and pairs of the same ship 12.1%, so it misses most true matches. Which ship is which comes from AIS.</dd>
+      <dt>The picture at the top</dt>
+      <dd>Drawn from the same clip you hear, keeping 3.5 to 14 vibrations a second. Every line is scaled to the same strength, so the picture shows timing and hides loudness. The line length comes from the reading itself. For the 2024 pass that reading is about 0.1% low, enough to tilt every stripe, so its bend shows up late.</dd>
+      <dt>Earlier work</dt>
+      <dd>Reading a propeller by its sound is old. Sonar operators do it by ear and with software (<a href="https://doi.org/10.1007/s42835-022-01167-3">Hashmi and Raza, 2022</a>), and ship hum is known on seafloor seismometers (<a href="https://doi.org/10.61782/fa.2025.0576">Pinson, 2025</a>). This project is a test of how far one public sensor network gets, with the rules fixed first and the failures kept.</dd>
+      <dt>Who did it</dt>
+      <dd>AI agents did the research and coding. <a href="https://github.com/FishMan2341/shaft-rate">The code, the registered rules and a list of everything tried</a> are on GitHub.</dd>
+    </dl>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><strong>Sound and vibration data.</strong> Ocean Networks Canada (2009). <cite>NEPTUNE seismic stations</cite> [Dataset]. International Federation of Digital Seismograph Networks. <a href="https://doi.org/10.7914/SN/NV">doi.org/10.7914/SN/NV</a>. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, served by EarthScope. The clips and drawings here are altered from it.</p>
+    <p><strong>Ship positions.</strong> <a href="https://marinecadastre.gov/ais">Marine Cadastre AIS</a>: U.S. Coast Guard Navigation Center, Bureau of Ocean Energy Management, NOAA Office for Coastal Management. CC0 1.0. No ship tracks are republished here, and nothing here is for navigation.</p>
+    <p>Neither organisation has reviewed or endorsed this. Type: Routed Gothic and Overpass, SIL Open Font License.</p>
+  </div>
+</footer>
+<audio id="sound" preload="none"></audio>
+<script src="data.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>
