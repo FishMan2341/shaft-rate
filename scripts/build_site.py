@@ -151,6 +151,13 @@ def facts():
     rpm = ab["polar_rpm"]
     rated, half = [r for r in rpm if 126 <= r < 127.5], [r for r in rpm if 63 <= r < 63.75]
     chart, mx, my = scatter(ps, mine[0])
+    au = load("results/audit.json")
+    n, tr, mu, raw = au["counts"], au["other_traffic"], au["made_up_sound"], au["raw"]["accepted"]
+    assert n["readings"] == h["n"] and tr["with_another_ship"] + tr["without"] == h["n"]
+    assert tr["accepted"] / tr["with_another_ship"] < tr["accepted_without"] / tr["without"]
+    mu["noise"] = {k: mu["noise"][k] + au["earlier_noise_run"][k] for k in ("n", "accepted")}
+    pic = au["picture_line_likeness"]
+    assert pic["noise"] < 0.25 < pic["rate_x0.5"] and pic["rate_x1.5"] > 0.25 and pic["as_drawn"] > pic["rate_x1.03"]
     f = {
         "own": pct(h["own"][0]), "own0": pct(h["own"][0], 0), "own_n": f"{round(h['own'][0] * h['n']):,}",
         "own_lo": pct(h["own"][1]), "own_hi": pct(h["own"][2]), "passes": f"{h['n']:,}",
@@ -166,6 +173,12 @@ def facts():
         "two_n": ab["two_sensor_passes"], "two_ok": ab["two_sensor_agree"],
         "rated_n": len(rpm), "rated_on": len(rated), "rated_half": len(half), "rated_rest": len(rpm) - len(rated) - len(half),
         "busy": a["pairs_from_busiest_ship"],
+        "one_in": round(h["own"][0] / (g["own"] / g["n"])),
+        "unique": f"{n['passes']:,}", "twice": n["heard_by_both_sensors"],
+        "busy_share": pct(tr["with_another_ship"] / h["n"], 0), "busy_own": pct(tr["accepted"] / tr["with_another_ship"], 0),
+        "clear_own": pct(tr["accepted_without"] / tr["without"], 0),
+        "raw_n": raw["n"], "raw_same": raw["same_rate"], "raw_other": raw["half_or_double"],
+        **{f"{k}_{s}": mu[m][v] for k, m in (("noise", "noise"), ("fixed", "fixed_machine"), ("moving", "moving_ship")) for s, v in (("n", "n"), ("own", "accepted"))},
         "d1": day(one["date"]), "d2": day(two["date"]), "rpm1": one["rpm"], "rpm2": two["rpm"],
         "speed": d["clip_speed"], "clip_s": round(one["clip_check"]["seconds"]), "real_min": round(one["clip_check"]["seconds"] * d["clip_speed"] / 60),
         "turns": TURNS, "slow_prop": pct(1 - math.exp(demo["ln_ratio_slide"])), "slow_ship": pct(1 - math.exp(mine[0]["speed_change"]), 0),

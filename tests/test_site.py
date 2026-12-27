@@ -37,6 +37,13 @@ def test_failure_is_on_the_page():
     assert "cannot show that a ship is working harder" in HTML
 
 
+def test_accepted_is_not_sold_as_correct():
+    share = (ROOT / "page/share.template.html").read_text(encoding="utf-8")
+    assert "Accepted doesn't mean correct" in HTML
+    for s in (HTML, share, (ROOT / "README.md").read_text(encoding="utf-8")):
+        assert "ropeller read on" not in s and "read the propeller on" not in s
+
+
 def test_lock_position_is_the_researchs_own_ratio():
     step, m = DATA["axis"]["ln_step"], DATA["maxShift"]
     by = {d["ship"]: d for d in DEMO["demos"]}

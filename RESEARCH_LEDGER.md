@@ -53,3 +53,15 @@ Sensor NV.NCBC (seismometer, 398 m) and, for ships that pass it, NV.BACME (accel
 26. **Test ships changed speed less** than development ships: "no change" was wrong by 9.2% on average, against 13.1% in development. When speed barely changed (under 5%), the propeller prediction was worse (5.2% error against 2.2%). When it changed by 10-20%, it was better (6.5% against 13.5%).
 27. **Not done:** distance per turn over time and the fuel arithmetic. Both depended on mark (b) passing.
 28. **Clips and spectra** in `export/` are picked for the clearest matches, so they are not typical. Checked by measurement only: peak -1.5 dBFS, no clipped samples, strongest tone 10 to 29 dB above its neighbours at 173 to 402 Hz. Nobody has listened to them.
+
+## Audit before release (a second AI agent, changes no mark)
+
+`scripts/audit.py`, results in `results/audit.json`.
+
+29. **Marks recomputed** with separately written code: 265 pairs, 99 ships, errors 7.52%, 9.17%, 8.88%; gains 1.7 [-0.6, 4.4] and 1.4 [-0.2, 3.1]; 45.8% and 67.3% of 2,380. Same as registered.
+30. **Accepted is not the same as correct.** The page used to say the propeller was "read on 46% of passes". It now says a reading passed both checks. If passes fool the code as often as empty moments do (4.2%), up to about 1 in 11 accepted readings came from something else, and some of the rest sit at half the true rate. The 2,380 are readings of 2,322 passes.
+31. **Raw waveforms read again** with a method that never removes the Doppler shift first. 10 random accepted passes: 8 at the same rate, 2 at exactly double, where the odd multiples present and the length of the ships (235 m and 349 m) favour the lower rate. The sound fitted the ship's own Doppler on 8, and was unclear on 2. 10 random rejected passes: 3 at the same rate, and at least one clear propeller that the code missed.
+32. **Agreement is not built in.** Noise under real ship tracks: accepted 2 of 320. A fixed machine: halves agreed 58 of 60, accepted 0. A moving ship: accepted 58 of 60.
+33. **Control.** The empty moments leave out anything within 12 km, so they cannot show what a second ship nearby does. That was checked separately: with another large ship within 12 km, 41% of 813 readings were accepted, against 48% of 1,567 without.
+34. **The striped picture.** Noise gives no stripes and a rate 3% off breaks them up, but half or 1.5 times the rate gives stripes too, so the picture cannot prove the rate.
+35. **Freeze.** GitHub logged the freeze commit at 15:01:47 UTC on 27 December 2026. The first sealed file was written at 15:02:16 UTC.

@@ -4,7 +4,7 @@ An earthquake sensor on the seafloor off Vancouver Island feels passing ships. T
 
 ![Black stripes on yellow that lean in, straighten and lean out as a ship passes](site/record.png)
 
-12 minutes of one ship passing. Each line is 8 turns of the propeller, laid under the last one, so the beats stack into stripes. They bend as the ship comes and goes. Sound and picture: Ocean Networks Canada, NEPTUNE seismic stations, CC BY 4.0, filtered and altered.
+12 minutes of one ship passing. Each line is 8 turns of the propeller, at the speed the code read, laid under the last one, so the beats stack into stripes. They bend as the ship comes and goes. Sound and picture: Ocean Networks Canada, NEPTUNE seismic stations, CC BY 4.0, filtered and altered.
 
 The page in `site/` plays this pass 30 times faster and lets you slide one pass over another to measure the change in propeller speed. To see it, run `python -m http.server -d site` and open the address it prints.
 
@@ -12,7 +12,7 @@ The page in `site/` plays this pass 30 times faster and lets you slide one pass 
 
 The rules were registered first (`PREREG.md`, tag `test-freeze`) and scored once on June 2024 to December 2025 (`results/test.json`, tag `test-result`).
 
-**The strict reading accepted 45.8% of 2,380 ship passes and 4.2% of 1,118 moments with no large ship within 12 km.** It needs two things: the two halves of a pass, read separately, agree on propeller speed within 1%, and the hum carries the Doppler shift that this ship's track predicts. The limit on empty moments (5%) was registered as a condition on the claim. The 45.8% had no pass mark.
+**The strict reading accepted 45.8% of 2,380 ship passes and 4.2% of 1,118 moments with no large ship within 12 km.** It needs two things: the two halves of a pass, read separately, agree on propeller speed within 1%, and the hum carries the Doppler shift that this ship's track predicts. The limit on empty moments (5%) was registered as a condition on the claim. The 45.8% had no pass mark. Accepted does not mean correct: if ship passes fool the code as often as empty moments do, up to about 1 in 11 accepted readings came from something else, and others land on half the true speed.
 
 The three registered marks:
 
@@ -32,15 +32,24 @@ Afterwards we saw that one ship supplied 45 of the 265 pairs. Counting each ship
 
 ## Limits
 
-- Some readings land on half or another multiple of the true rate. One group of tankers is rated at 127 rpm: of 42 readings, 20 were at 126 to 127 and 8 at half that.
+- Some accepted readings land on half or another multiple of the true rate. One group of tankers, left out of the 2,380, is rated at 127 rpm: of 42 accepted readings, 20 were at 126 to 127 and 8 at half that.
 - Two sensors reading the same pass agreed on 13 of 14.
-- One stretch of sea, two sensors, cargo ships and tankers of 130 m or more. A pass heard by both sensors counts twice in mark (a). The empty moments all come from one sensor.
+- One stretch of sea, two sensors, cargo ships and tankers of 130 m or more. The 2,380 are readings of 2,322 different passes, because 58 were heard by both sensors. The empty moments all come from one sensor.
 - Which ship it is, and how fast it moves, come from AIS (the position signal large ships broadcast), never from the sound.
 - The clips and spectra in `export/` are the clearest pairs, so they are not typical. The clips were checked by measurement and spectrogram only.
 - Nobody in shipping has been asked whether an outside reading of propeller speed would help them.
 - Ships are numbered. Nothing here says any ship or operator is underperforming.
 
 Reading a propeller by sound is decades old in sonar, and ship hum is known on seafloor seismometers. This is a test of how far one public network gets. `RESEARCH_LEDGER.md` lists everything tried, failures included.
+
+## Checked again afterwards
+
+A second AI agent audited the project before release (`scripts/audit.py`, `results/audit.json`). It changed wording, no mark.
+
+- 10 accepted passes, picked at random, were read again from raw waveforms with a different method: 8 gave the same rate, 2 exactly half or double.
+- Made-up sound through the same code: accepted 2 of 320 stretches of noise, 0 of 60 fixed machines, 58 of 60 moving ships.
+- Another large ship was within 12 km on 34% of readings. Those were accepted less often (41%) than the rest (48%).
+- The striped picture: noise gives no stripes, and a rate 3% off breaks them up, but half or 1.5 times the rate gives stripes too. It cannot prove the rate on its own.
 
 ## Reproduce
 

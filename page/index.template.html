@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Shaft Rate: hear a ship's propeller through an earthquake sensor</title>
-<meta name="description" content="A seafloor earthquake sensor off Vancouver Island picks up passing ships. This project read the propeller on {{own0}}% of passes, then failed to predict how much a ship's speed changed.">
+<meta name="description" content="A seafloor earthquake sensor off Vancouver Island picks up passing ships. On {{own0}}% of ship passes, a propeller reading passed both checks. Predicting how much a ship's speed changed failed.">
 <meta name="theme-color" content="#F6CF1F">
 <link rel="canonical" href="https://fishman2341.github.io/shaft-rate/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Shaft Rate">
 <meta property="og:title" content="Hear a ship's propeller through an earthquake sensor">
-<meta property="og:description" content="Read on {{own0}}% of ship passes. The next step, predicting ship speed from it, failed its test.">
+<meta property="og:description" content="A reading passed both checks on {{own0}}% of ship passes. The next step, predicting ship speed from it, failed its test.">
 <meta property="og:url" content="https://fishman2341.github.io/shaft-rate/">
 <meta property="og:image" content="https://fishman2341.github.io/shaft-rate/share.png">
 <meta property="og:image:width" content="1200">
@@ -38,7 +38,7 @@
     <h1 id="h1">Hear a ship's propeller through an earthquake sensor</h1>
     <div class="hero-side">
       <p>{{real_min}} minutes of one ship passing, recorded on the seafloor off Vancouver Island. The real hum is too low for most ears, so it plays <strong>{{speed}} times faster</strong>.</p>
-      <p>The code tied a propeller reading to the ship on {{own0}}% of passes. Using that reading to predict ship speed failed.</p>
+      <p>On {{own0}}% of ship passes, the code got a propeller reading that held steady and fit that ship's own movement. Some of those are still wrong, for example at half the true speed. Using the readings to predict ship speed failed.</p>
       <div class="play">
         <button class="btn solid" id="play" type="button">Play with sound</button>
         <button class="btn" id="mute" type="button">Play silently</button>
@@ -53,13 +53,13 @@
     <p class="plate p3">6 minutes after</p>
   </div>
   <div class="hero-foot">
-    <p class="read">Each line is {{turns}} turns of the propeller, laid under the last one. Its beats stack into stripes. They lean one way as the ship approaches and the other way as it leaves.</p>
+    <p class="read">Each line is {{turns}} turns of the propeller, at the speed the code read, laid under the last one. The beats stack into stripes. They lean one way as the ship approaches and the other way as it leaves.</p>
     <fieldset class="pick" id="pass">
       <legend>Same ship, two days</legend>
       <label><input type="radio" name="pass" value="0"><span>{{d1}}</span></label>
       <label><input type="radio" name="pass" value="1" checked><span>{{d2}}</span></label>
     </fieldset>
-    <p class="credit">Sound: <a href="https://doi.org/10.7914/SN/NV">Ocean Networks Canada, NEPTUNE seismic stations</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Filtered, levelled and sped up {{speed}} times.</p>
+    <p class="credit">Sound: <a href="https://doi.org/10.7914/SN/NV">Ocean Networks Canada, NEPTUNE seismic stations</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Filtered, leveled and sped up {{speed}} times.</p>
   </div>
 </section>
 
@@ -120,6 +120,7 @@
         <h3>What the strict reading adds</h3>
         <p><dfn>Doppler shift</dfn> is the slight drop in pitch as something passes you, like a siren. Large ships broadcast their position by radio, a system called <dfn>AIS</dfn>, so the code can work out the shift to expect from each ship and check for it.</p>
         <p>This was registered as a condition on the claim: accept more than 5% of empty moments and the claim is withdrawn. It accepted {{quiet_own}}%. The {{own}}% had no pass mark. It is the share of passes that got through.</p>
+        <p><strong>Accepted doesn't mean correct.</strong> If ship passes fool the code as often as empty moments do, up to about 1 in {{one_in}} accepted readings came from something else. Others belong to the ship but land on <a href="#rough">half the true speed</a>.</p>
       </div>
     </div>
   </div>
@@ -154,11 +155,11 @@
   </div>
 </section>
 
-<section class="rough" aria-labelledby="h-rough">
+<section class="rough" id="rough" aria-labelledby="h-rough">
   <div class="wrap rough-grid">
     <div>
       <h2 id="h-rough">Some readings land on half the true speed</h2>
-      <p>One group of tankers has engines rated at 127 turns a minute, connected straight to the propeller. Of {{rated_n}} readings of those ships, {{rated_on}} came out at 126 to 127. Another {{rated_half}} came out at half that, a known fault of the reader. The other {{rated_rest}} sit between 105 and 112 and may be real slower running.</p>
+      <p>One group of tankers has engines rated at 127 turns a minute, connected straight to the propeller. Of {{rated_n}} accepted readings of those ships, {{rated_on}} came out at 126 to 127. Another {{rated_half}} came out at half that, a known fault of the reader. The other {{rated_rest}} sit between 105 and 112 and may be real slower running. These ships are not in the {{passes}} above. Their propeller blades swivel, so the ship can change speed while the propeller doesn't.</p>
       <p>When two sensors 15 km apart both read the same pass, they agreed within 1% on {{two_ok}} of {{two_n}}.</p>
     </div>
     <div class="rated" role="img" aria-label="{{rated_n}} readings by propeller speed: {{rated_half}} near 63 turns a minute, {{rated_rest}} between 105 and 112, {{rated_on}} at 126 to 127.">
@@ -172,7 +173,7 @@
   <div class="wrap">
     <h2 id="h-why">Could someone who rents a ship use this?</h2>
     <div class="two">
-      <p>A <dfn>charterer</dfn> rents a ship, often on a promise about its speed and fuel use. When the two sides argue about that promise, they argue over the owner's own engine logs. Would a free reading of propeller speed, taken from outside the ship, help as a second opinion?</p>
+      <p>A <dfn>charterer</dfn> rents a ship, often on a promise about its speed and fuel use. When the two sides argue about that promise, much of the evidence is the ship's own logs. Would a free reading of propeller speed, taken from outside the ship, help as a second opinion?</p>
       <p>That is a question. Nobody in the industry has been asked. Reading the propeller would be the first step, and this test shows the next step, from propeller to performance, isn't there yet.</p>
     </div>
   </div>
@@ -185,11 +186,13 @@
       <dt>How a pass is read</dt>
       <dd>AIS gives the ship's distance from the sensor, minute by minute. The code uses it to undo the Doppler shift for that ship only, so its notes sharpen and everything else smears. It then looks for a set of evenly spaced notes, whose spacing is the propeller's turning rate. The ship's speed always comes from AIS, never from the sound.</dd>
       <dt>What counts</dt>
-      <dd>Cargo ships and tankers at least 130 m long, making 6 knots or more, passing within 8 km of one of two sensors. A pass picked up by both sensors counts twice. The empty moments all come from one sensor. The {{own}}% has a 95% range of {{own_lo}} to {{own_hi}}, and the {{agree}}% a range of {{agree_lo}} to {{agree_hi}}.</dd>
+      <dd>Cargo ships and tankers at least 130 m long, making 6 knots or more, passing within 8 km of one of two sensors. The {{passes}} are readings of {{unique}} different passes, because {{twice}} were picked up by both sensors. The empty moments all come from one sensor. Another large ship was within 12&nbsp;km on {{busy_share}}% of readings. Those were accepted less often ({{busy_own}}%) than the rest ({{clear_own}}%), so nearby traffic doesn't explain the result. The {{own}}% has a 95% range of {{own_lo}} to {{own_hi}}, and the {{agree}}% a range of {{agree_lo}} to {{agree_hi}}.</dd>
       <dt>The third mark</dt>
       <dd>A rule for telling ships apart passed. Pairs of different ships met it {{diff_ship}}% of the time and pairs of the same ship {{same_ship}}%, so it misses most true matches. Which ship is which comes from AIS.</dd>
       <dt>The picture at the top</dt>
-      <dd>Drawn from the same clip you hear, keeping {{band_lo}} to {{band_hi}} vibrations a second. Every line is scaled to the same strength, so the picture shows timing and hides loudness. The line length comes from the reading itself. For the 2024 pass that reading is about 0.1% low, enough to tilt every stripe, so its bend shows up late.</dd>
+      <dd>Drawn from the same clip you hear, keeping {{band_lo}} to {{band_hi}} vibrations a second. Every line is scaled to the same strength, so the picture shows timing and hides loudness. The line length comes from the reading itself. Noise cut up the same way makes no stripes, and a line length 3% off breaks them up. But half the reading, or one and a half times it, makes stripes too. So the picture shows a steady beat that shifts as the ship goes by. It can't prove the propeller speed on its own. For the 2024 pass that reading is about 0.1% low, enough to tilt every stripe, so its bend shows up late.</dd>
+      <dt>Checked again afterwards</dt>
+      <dd>A second AI agent re-read {{raw_n}} accepted passes, picked at random, from the raw signal with a different method. It found the same speed on {{raw_same}} and exactly half or double on {{raw_other}}. On made-up sound, the code accepted {{noise_own}} of {{noise_n}} stretches of pure noise, {{fixed_own}} of {{fixed_n}} fixed machines and {{moving_own}} of {{moving_n}} passing ships.</dd>
       <dt>Earlier work</dt>
       <dd>Reading a propeller by its sound is old. Sonar operators do it by ear and with software (<a href="https://doi.org/10.1007/s42835-022-01167-3">Hashmi and Raza, 2022</a>), and ship hum is known on seafloor seismometers (<a href="https://doi.org/10.61782/fa.2025.0576">Pinson, 2025</a>). This project is a test of how far one public sensor network gets, with the rules fixed first and the failures kept.</dd>
       <dt>Who did it</dt>
@@ -203,7 +206,7 @@
   <div class="wrap">
     <p><strong>Sound and vibration data.</strong> Ocean Networks Canada (2009). <cite>NEPTUNE seismic stations</cite> [Dataset]. International Federation of Digital Seismograph Networks. <a href="https://doi.org/10.7914/SN/NV">doi.org/10.7914/SN/NV</a>. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, served by EarthScope. The clips and drawings here are altered from it.</p>
     <p><strong>Ship positions.</strong> <a href="https://marinecadastre.gov/ais">Marine Cadastre AIS</a>: U.S. Coast Guard Navigation Center, Bureau of Ocean Energy Management, NOAA Office for Coastal Management. CC0 1.0. No ship tracks are republished here, and nothing here is for navigation.</p>
-    <p>Neither organisation has reviewed or endorsed this. Type: Routed Gothic and Overpass, SIL Open Font License.</p>
+    <p>Neither organization has reviewed or endorsed this. Type: Routed Gothic and Overpass, SIL Open Font License.</p>
   </div>
 </footer>
 <audio id="sound" preload="none"></audio>

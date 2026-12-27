@@ -1,0 +1,60 @@
+{
+ "note": "after the test; changes no mark",
+ "counts": {
+  "readings": 2380,
+  "passes": 2322,
+  "heard_by_both_sensors": 58,
+  "passes_with_an_accepted_reading": 1077
+ },
+ "picture_line_likeness": {
+  "as_drawn": 0.73,
+  "noise": 0.15,
+  "rate_x0.5": 0.62,
+  "rate_x1.03": 0.6,
+  "rate_x1.5": 0.63
+ },
+ "other_traffic": {
+  "km": 12,
+  "with_another_ship": 813,
+  "accepted": 334,
+  "without": 1567,
+  "accepted_without": 757
+ },
+ "made_up_sound": {
+  "noise": {
+   "n": 160,
+   "halves_agree": 4,
+   "accepted": 0
+  },
+  "fixed_machine": {
+   "n": 60,
+   "halves_agree": 58,
+   "accepted": 0
+  },
+  "moving_ship": {
+   "n": 60,
+   "halves_agree": 58,
+   "accepted": 58
+  }
+ },
+ "raw": {
+  "accepted": {
+   "n": 10,
+   "same_rate": 8,
+   "half_or_double": 2,
+   "doppler_fits_ship": 8
+  },
+  "rejected": {
+   "n": 10,
+   "same_rate": 3,
+   "half_or_double": 2,
+   "doppler_fits_ship": 2
+  }
+ },
+ "earlier_noise_run": {
+  "n": 160,
+  "halves_agree": 5,
+  "accepted": 2,
+  "why": "same code, other random draws; pooled with the run above on the page"
+ }
+}
