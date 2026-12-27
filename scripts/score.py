@@ -1,4 +1,4 @@
-"""Usage: score.py READINGS.pkl OUT.json. Applies PREREG.md; prints and saves the marks."""
+"""Usage: score.py READINGS.pkl[,MORE.pkl] OUT.json. Applies PREREG.md; prints and saves the marks."""
 import json
 import pickle
 import sys
@@ -8,8 +8,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "data" / "lib")]
 from shaft_rate import score  # noqa: E402
 
-MIN_PAIRS, MIN_SHIPS = 45, 25
-r = score.score(pickle.load(open(ROOT / "data" / sys.argv[1], "rb")), MIN_PAIRS, MIN_SHIPS)
+MIN_PAIRS, MIN_SHIPS = 80, 40
+r = score.score(sum((pickle.load(open(ROOT / "data" / f, "rb")) for f in sys.argv[1].split(",")), []), MIN_PAIRS, MIN_SHIPS)
 (ROOT / "results").mkdir(exist_ok=True)
 json.dump(r, open(ROOT / "results" / sys.argv[2], "w"), indent=1, default=lambda x: x.item())
 print(json.dumps(r, indent=1, default=lambda x: x.item()))

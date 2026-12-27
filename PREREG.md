@@ -1,6 +1,6 @@
 # Pre-registration
 
-Written before any AIS record or waveform from 1 June 2024 onward was downloaded. Tagged `test-freeze`. The only later-dated thing seen is the header line of one 2025 AIS file, read to learn the new file format.
+Written before any AIS record or waveform from 1 June 2024 onward was downloaded. Tagged `test-freeze`. The only later-dated things seen are the header line of one 2025 AIS file, read to learn the new file format, and HTTP headers (status and size) of a few later AIS files.
 
 ## Claim
 
@@ -20,45 +20,49 @@ Code: `scripts/collect.py`, `scripts/ghosts.py`, `scripts/read.py`, `scripts/sco
 
 **(a) Halves.** Share of passes whose first and second 15 minutes, read separately, agree on propeller speed within 1%. Chance is the same comparison between different ships of similar length. *Pass:* the lower end of the 95% interval is at least 40% and at least five times chance.
 
-This mark shows that a steady machine was heard. It does not show that it was this ship: on quiet moments with no ship within 12 km, halves still agreed 43% of the time. So a reading counts as the ship's **own** only if the lines also carry 0.6 to 1.4 of the Doppler shift its track predicts. *Reported beside (a), as a condition on the claim:* share of quiet moments accepted as own. If above 5%, the claim of reading "a passing ship's" propeller is withdrawn whatever the marks say.
+This mark shows that a steady machine was heard. It does not show that it was this ship: on quiet moments with no ship within 12 km, halves still agreed 39% of the time (662 of 1,693). So a reading counts as the ship's **own** only if the lines also carry 0.6 to 1.4 of the Doppler shift its track predicts. *Reported beside (a), as a condition on the claim:* share of quiet moments accepted as own. If above 5%, the claim of reading "a passing ship's" propeller is withdrawn whatever the marks say.
 
-**(b) Same ship, two passes.** All pairs of own readings of one ship more than 12 hours apart, kept if the two ways of measuring the ratio (comb readings; sliding one spectrum along the other) agree within 1%. Nothing in that rule sees ship speed. Error is the absolute error in ln(speed on pass 2 / speed on pass 1).
+**(b) Same ship, two passes.** All pairs of own, unambiguous readings, at steady speed, of one ship more than 12 hours apart. Steady: speed in the 15 minutes before and after closest approach within 3%. Unambiguous: the chosen rate beats every rate more than 2% away by at least 1 score unit. A pair is kept if the two ways of measuring the ratio (comb readings; sliding one spectrum along the other) agree within 1% and the slide scores at least 5. The size of the speed change plays no part in any of these rules; the track enters only through the Doppler and steadiness checks. Reported, no pass bar: R - 0.075 D, which ignores the first speed, against baseline 2; median errors; pairs going the same way.
 
-- Propeller prediction: ln(propeller ratio) - 0.09 x (change in westbound flag).
+Error is the absolute error in ln(speed on pass 2 / speed on pass 1).
+
+Write D for the change in the westbound flag (second pass minus first), T for ln(typical speed of the ship's class / speed on pass 1) and R for ln(propeller speed 2 / propeller speed 1).
+
+- Propeller prediction: -0.07 D + 0.25 T + 0.85 R.
 - Baseline 1: no change.
-- Baseline 2, stronger: -0.01 x (change in westbound flag) + 0.30 x ln(typical speed of the ship's class / speed on pass 1). It is given the first speed, the direction and the class.
+- Baseline 2, stronger: -0.06 D + 0.52 T. Same inputs, fitted the same way on the same data, without the sound.
 
-All coefficients are fixed from development data in `shaft_rate/score.py`. *Pass:* mean error is lower than **both** baselines, with each 95% interval, from resampling whole ships, above zero. *Inconclusive:* fewer than 45 pairs or fewer than 25 ships.
+All coefficients are fixed from development data in `shaft_rate/score.py`. *Pass:* mean error is lower than **both** baselines, with each 95% interval, from resampling whole ships, above zero. *Inconclusive:* fewer than 80 pairs or fewer than 40 ships.
 
-**(c) Different ships.** Strict match: the pair rule above and a slide score of at least 8. *Pass:* different ships of similar length match at most 5% of the time, and the lower end of the same-ship interval is above that rate.
+**(c) Different ships.** Strict match: the pair rule above and a slide score of at least 10. *Pass:* the upper end of the 95% interval for different ships of similar length is at most 5%, and the lower end of the same-ship interval is above that rate.
 
-The looser rule in (b) is **not** an identity test. In development 63% of different-ship pairs passed it, against 80% of same-ship pairs, because any two propeller combs can be lined up. Identity comes from AIS. The loose rates are reported too.
+The looser rule in (b) is **not** an identity test: in development 43% of different-ship pairs met the two rules in (b), against 71% of same-ship pairs, because any two propeller combs can be lined up. Identity comes from AIS. The loose rates are reported too.
 
 ## Absolute propeller speed
 
 The marks concern ratios. Two checks of the absolute value, reported without a pass bar:
 
-1. Published engine data. The POLAR tankers have MAN B&W 7S50MC-C engines of 11,060 kW, rated at 127 rpm and coupled directly to the propeller, and run at constant speed much of the time. Development readings: 126.5 to 127.0 rpm in 16 of 25, others near 106 and 118.
-2. Two sensors 15 km apart, one a seismometer and one an accelerometer, reading the same pass. Development: 10 of 10 within 1%.
-
-## Power
-
-From development data (1 July 2021 - 30 June 2022, 94 pairs, 47 ships), resampling whole ships, the chance of passing (b) is about 81% with 20 ships (36 pairs), 88% with 25 ships (45 pairs) and 98% with 40 ships (76 pairs). This is optimistic: the pair rule was chosen on the same data.
+1. Published engine data. The POLAR tankers have MAN B&W 7S50MC-C engines of 11,060 kW, rated at 127 rpm and coupled directly to the propeller, and run at constant speed much of the time. Development readings: 126.2 to 127.0 rpm in 43 of 64. Five read 63 rpm, exactly half, which is a known failure of the reader. The rest are lower speeds, mostly near 106.
+2. Two sensors 15 km apart, one a seismometer and one an accelerometer, reading the same pass. Development: 21 of 22 within 1%.
 
 ## Development results with this exact code
 
-| | Development | Rehearsal, Jan-May 2024 |
-|---|---|---|
-| Passes read | 1301 | REH_N |
-| (a) halves agree | 62.0% [59.2, 64.7], chance 3.3% | REH_A |
-| Quiet moments accepted as own | GH_DEV | REH_G |
-| (b) pairs, ships | 94, 47 | REH_P |
-| Mean error: propeller / no change / stronger baseline | 8.0% / 13.2% / 12.6% | REH_E |
-| Gain over no change | 5.2 points [3.6, 6.9] | REH_1 |
-| Gain over stronger baseline | 4.6 points [2.5, 6.7] | REH_2 |
-| (c) strict match, different / same ship | 3.5% / 11.9% | REH_C |
+1 July 2021 - 31 July 2023 and 1 January - 31 May 2024. The rules and coefficients were set on these data, so expect the test to come out somewhat worse. Two earlier versions did not hold up on the next development period (ledger items 17 and 21).
 
-The rehearsal period was seen during scouting with an earlier method, but the pair rule, coefficients and marks were set before this code ran on it.
+| | Development |
+|---|---|
+| (a) halves agree | 65.7% of 3,389 [64.0, 67.3]; chance 3.3% |
+| Passes with an own reading | 44.5% [42.7, 46.3] |
+| Quiet moments accepted as own | 63 of 1,693 (3.7%) |
+| (b) pairs, ships | 292, 141 |
+| Mean error: propeller, stronger baseline, no change | 7.8%, 11.1%, 13.1% |
+| Gain over no change | 5.4 points [4.1, 6.7] |
+| Gain over stronger baseline | 3.3 points [1.9, 4.7]; ships held out in five folds: 3.4 [1.9, 4.8] |
+| (c) strict match | different ships 1.4% [1.0, 2.0]; same ship 10.6% [6.3, 15.2] |
+
+## Power
+
+Resampling whole ships from development data, the chance of passing (b) is 77% with 40 ships (82 pairs), 85% with 50 (103 pairs), 89% with 60 (124 pairs) and 98% with 100 (205 pairs). Below 80 pairs or 40 ships the result is called inconclusive. These figures are optimistic for the reason above.
 
 ## After the test
 

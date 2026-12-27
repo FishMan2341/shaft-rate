@@ -41,6 +41,33 @@ def straight(t, x, y, t0, half=900):
     return float(np.hypot(px[0], py[0]) * 1000 / KN), float(np.degrees(np.arctan2(px[0], py[0])) % 360), float(bend)
 
 
+def half_speed(t, x, y, t0, a, b):
+    """Speed (kn) from positions between t0+a and t0+b seconds; NaN if coverage is poor."""
+    k = (t > t0 + a) & (t < t0 + b)
+    if k.sum() < 4 or np.ptp(t[k]) < 300:
+        return np.nan
+    s = t[k] - t[k].mean()
+    return float(np.hypot(s @ x[k], s @ y[k]) / (s @ s) * 1000 / KN)
+
+
+def add_steadiness(readings, folder):
+    """Set r["drift"] = |ln(speed after / speed before closest approach)|, 15 minutes each side."""
+    days = {}
+    for r in readings:
+        days.setdefault(dt.date(1970, 1, 1) + dt.timedelta(int(r["t"] // 86400)), []).append(r)
+    one = dt.timedelta(1)
+    for d, rs in days.items():
+        want = {r["mmsi"] for r in rs}
+        by = {}
+        for q in load(folder, d - one, d + one):
+            if q[0] in want:
+                by.setdefault(q[0], []).append(q[1:4])
+        for r in rs:
+            t, la, lo = np.array(by[r["mmsi"]]).T
+            x, y = xy(la, lo, r["sta"])
+            r["drift"] = abs(np.log(half_speed(t, x, y, r["t"], 0, 900) / half_speed(t, x, y, r["t"], -900, 0)))
+
+
 def find(rows, max_cpa=10.0, min_len=130.0, min_kn=6.0, half=1230):
     """List of passes. Each holds, per station within max_cpa km, a 10 s range track around closest approach."""
     out = []

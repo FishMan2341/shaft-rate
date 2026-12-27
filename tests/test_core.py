@@ -160,4 +160,11 @@ def test_predictions_use_no_second_speed(monkeypatch):
     a = {"mmsi": 1, "v": 12.0, "cog": 90.0, "type": 70, "L": 190.0}
     p, q = (score.table([(a, {**a, "v": v, "cog": 270.0})])["pred"] for v in (10.0, 14.0))
     assert all(np.allclose(p[k], q[k]) for k in p)
-    assert np.isclose(p["propeller"][0], 0.1 + score.WEST)
+    assert np.isclose(p["propeller_and_direction"][0], 0.1 + score.WEST)
+
+
+def test_steadiness_sees_a_slowing_ship():
+    t = np.arange(-900.0, 901, 60)
+    x = np.where(t < 0, 0.006 * t, 0.005 * t)
+    a, b = (passes.half_speed(t, x, 0 * t, 0.0, *w) for w in ((-900, 0), (0, 900)))
+    assert abs(np.log(b / a) - np.log(5 / 6)) < 1e-6

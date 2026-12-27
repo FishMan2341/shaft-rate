@@ -7,11 +7,14 @@ from . import readers as R
 CONSTANT_RATE = ("POLAR ", "ALASKAN ")  # controllable-pitch and diesel-electric fleets: shaft speed does not follow ship speed
 PAIR_TOL = 0.01   # comb ratio and slide must agree within 1%
 Z_PAIR = 5.0      # and the slide must score at least this
-Z_STRICT = 9.0   # strict match score for the different-ship test
+Z_STRICT = 10.0   # strict match score for the different-ship test
 CLEAR = 1.0       # a reading must beat every other candidate rate by this much
-WEST = -0.09      # ln(distance per turn), westbound minus eastbound
-TYPICAL = (-0.01, 0.30)  # strong baseline: direction, and pull towards the class's typical speed
-CLASS_KN = {(7, 0): 12.7, (7, 1): 12.3, (8, 0): 11.6, (8, 1): 11.7}  # (AIS type decade, length >= 200 m)
+STEADY = 0.03     # speed before and after closest approach within 3%
+# ln(speed2/speed1) = a * (change in westbound flag) + b * ln(class speed / speed1) + c * ln(propeller2/propeller1)
+PROPELLER = (-0.07, 0.25, 0.85)
+TYPICAL = (-0.06, 0.52, 0.0)     # the same inputs without the sound, fitted the same way
+WEST = -0.075                    # secondary: propeller ratio and direction only
+CLASS_KN = {(7, 0): 12.5, (7, 1): 12.2, (8, 0): 11.7, (8, 1): 12.6}  # (AIS type decade, length >= 200 m)
 
 
 def west(r):
@@ -23,8 +26,8 @@ def eligible(r):
 
 
 def usable(rs):
-    """Readings that belong to the ship and are unambiguous; only these enter pairs."""
-    return [r for r in rs if r["own"] and R.clearness(r["c"][0].astype(float), r["L"], r["f"]) >= CLEAR]
+    """Readings at steady speed that belong to the ship and are unambiguous; only these enter pairs."""
+    return [r for r in rs if r["own"] and r["drift"] < STEADY and R.clearness(r["c"][0].astype(float), r["L"], r["f"]) >= CLEAR]
 
 
 def table(pairs):
@@ -36,8 +39,8 @@ def table(pairs):
     dr = x[:, 0]
     return {"ship": np.array([a["mmsi"] for a, _ in pairs]), "y": y, "dw": dw, "dr": dr, "z": x[:, 2],
             "agree": np.abs(dr - x[:, 1]) < PAIR_TOL, "keep": (np.abs(dr - x[:, 1]) < PAIR_TOL) & (x[:, 2] >= Z_PAIR),
-            "pred": {"propeller": dr + WEST * dw, "nochange": 0 * y, "typical": TYPICAL[0] * dw + TYPICAL[1] * pull,
-                     "propeller_only": dr}}
+            "pred": {**{n: k[0] * dw + k[1] * pull + k[2] * dr for n, k in (("propeller", PROPELLER), ("typical", TYPICAL))},
+                     "nochange": 0 * y, "propeller_and_direction": dr + WEST * dw, "propeller_only": dr}}
 
 
 def grouped(num, den, group, n=10000, seed=7):
@@ -74,7 +77,8 @@ def score(rs, min_pairs, min_ships):
          "mean_abs_err": {n: float(v.mean()) for n, v in e.items()},
          "median_abs_err": {n: float(np.median(v)) for n, v in e.items()},
          "gain_vs_nochange": grouped(e["nochange"] - e["propeller"], one, s),
-         "gain_vs_typical": grouped(e["typical"] - e["propeller"], one, s)}
+         "gain_vs_typical": grouped(e["typical"] - e["propeller"], one, s),
+         "secondary_propeller_and_direction_vs_typical": grouped(e["typical"] - e["propeller_and_direction"], one, s)}
     same_way = t["dw"][k] == 0
     b["same_direction"] = {"pairs": int(same_way.sum()), "corr": float(np.corrcoef(y[same_way], t["dr"][k][same_way])[0, 1]),
                            **{n: float(e[n][same_way].mean()) for n in ("nochange", "propeller_only")}}
@@ -83,7 +87,7 @@ def score(rs, min_pairs, min_ships):
     out["b_speed"] = b
 
     d = table(A.different_ships(own, 3000, 1))
-    strict = lambda q: (q["keep"] & (q["z"] >= Z_STRICT)).astype(float)
+    strict = lambda q: (q["agree"] & (q["z"] >= Z_STRICT)).astype(float)
     out["c_match"] = {"same": grouped(strict(t), np.ones(len(k)), t["ship"]),
                       "different": grouped(strict(d), np.ones(3000), d["ship"]),
                       "loose_same": float(k.mean()), "loose_different": float(d["keep"].mean())}
@@ -100,5 +104,6 @@ def score(rs, min_pairs, min_ships):
     out["verdict"] = {
         "a": "pass" if out["a_halves"]["agree"][1] >= 0.40 and out["a_halves"]["agree"][1] >= 5 * out["a_halves"]["chance"] else "fail",
         "b": "inconclusive" if not enough else "pass" if b["gain_vs_nochange"][1] > 0 and b["gain_vs_typical"][1] > 0 else "fail",
-        "c": "pass" if c["different"][0] <= 0.05 and c["same"][1] > c["different"][0] else "fail"}
+        "quiet_moments_at_most_5_percent": bool(g) and out["ghosts"]["own"] <= 0.05 * len(g),
+        "c": "pass" if c["different"][2] <= 0.05 and c["same"][1] > c["different"][0] else "fail"}
     return out
