@@ -1,0 +1,13 @@
+[project]
+name = "shaft-rate"
+version = "0.1.0"
+description = "Read passing ships' propeller speed from a public seafloor seismometer"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = ["numpy>=2", "scipy>=1.14", "zstandard>=0.23"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools]
+packages = ["shaft_rate"]
