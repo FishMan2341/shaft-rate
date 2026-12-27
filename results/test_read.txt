@@ -1,0 +1,3 @@
+pass  NCBC 2078 ok 0.666 own 0.454
+pass  BACME 442 ok 0.683 own 0.482
+ghost NCBC 1118 ok 0.441 own 0.042

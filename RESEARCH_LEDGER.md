@@ -39,3 +39,10 @@ Sensor NV.NCBC (seismometer, 398 m) and, for ships that pass it, NV.BACME (accel
 21. **Third development year with the step 18 version: did NOT pass.** 123 pairs, 72 ships. Median error 5.8% against 10.3% (no change) and 8.3% (stronger baseline). Mean error 11.6% against 14.8% and 13.4%: better than no change, not reliably better than the stronger baseline (gain 1.8 points, interval -0.8 to 4.5). Different ships passed the strict match 5.4% of the time. Two-sensor passes agreed 8 of 9.
 22. **Why.** The largest errors are ships with nearly the same propeller speed but very different ground speed (one covered 2.6 m per turn on one pass and 6.2 m on another). Some were slowing down or speeding up during the pass.
 23. **Final version, set on all development data (2021-07 to 2023-07 and January-May 2024).** (i) Speed must be steady within 3% between the two 15-minute halves of the track. (ii) The baseline was refitted to be as strong as possible under the same error measure (class speeds, direction, first speed). (iii) The propeller prediction gets those same inputs plus the propeller ratio, so the only difference is the sound. Holding out ships in five folds: 7.8% against 11.2%, gain 3.4 points [1.9, 4.8]. Propeller ratio and direction alone, without the first speed: 8.4%, gain 2.7 points [0.9, 4.5]. (iv) Strict match score 10. These numbers come after seeing the data and are optimistic.
+
+## Sealed test (1 June 2024 - 31 December 2025), scored once
+
+24. **Mark (a) PASS, mark (b) FAIL, mark (c) PASS.** All 579 days fetched. 265 pairs from 99 ships.
+    - (a) Halves agreed on 67.3% of 2,380 passes [65.3, 69.2]; chance 3.3%. Quiet moments accepted as own: 47 of 1,118 (4.2%), under the 5% limit.
+    - (b) Mean error 7.5%, against 9.2% for no change (gain 1.7 points [-0.6, 4.3]) and 8.9% for the stronger baseline (gain 1.4 points [-0.2, 3.2]). Both intervals include zero, so it fails.
+    - (c) Different ships passed the strict match 2.0% of the time [1.4, 2.5]; same-ship pairs 12.1% [7.3, 17.0].
