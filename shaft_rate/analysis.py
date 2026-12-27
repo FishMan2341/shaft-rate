@@ -1,85 +1,115 @@
-"""From stored line spectra to readings, same-ship pairs and the three marks."""
+"""From stored line spectra to attributed readings and same-ship pairs."""
+import datetime as dt
 import pickle
 from pathlib import Path
 
 import numpy as np
 
+from . import doppler
 from . import readers as R
 
 WHOLE, FIRST, SECOND = slice(1, 7), slice(1, 4), slice(4, 7)  # +-15 min, and its two halves
-TOL = 0.01
+TOL = 0.01        # halves agree within 1%
+M_TOL = 0.4       # measured Doppler within 0.6-1.4 of the ship's own
+DAYS = 30         # window for estimating shared hum
 
 
-def load(folder: Path, a: str, b: str):
-    """Readings: one per pass and station. Spectra become log-frequency line spectra."""
+def _load(folder, days):
     out = []
-    for f in sorted(Path(folder).glob("*.pkl")):
-        if not a <= f.stem <= b:
+    for d in days:
+        f = Path(folder) / f"{d}.pkl"
+        if not f.exists():
             continue
         for p in pickle.load(open(f, "rb")):
-            for s, d in p["spec"].items():
-                if d is None:
+            for s, q in p["spec"].items():
+                if q is None:
                     continue
-                g = p["sta"][s]
-                e = np.stack([R.logspec(d[w].astype(float).mean(0)) for w in (WHOLE, FIRST, SECOND)]).astype(np.float32)
-                be = np.stack([R.logspec(x.astype(float)) for x in d]).astype(np.float32)
+                q = q.astype(float)
                 out.append({"mmsi": p["mmsi"], "name": p["name"], "type": p["type"], "L": p["L"], "draft": p["draft"],
-                            "id": p["id"], "sta": s, "e": e, "b": be, **g})
+                            "id": p["id"], "sta": s, **p["sta"][s],
+                            "e": np.stack([R.logspec(q[w].mean(0)) for w in (WHOLE, FIRST, SECOND)]).astype(np.float32),
+                            "b": np.stack([R.logspec(x) for x in q]).astype(np.float32)})
     return out
 
 
-def remove_common(rs, days=30):
-    """Take out lines shared by other ships at the same station within +-days (sensor hum, platform machinery)."""
-    for s in {r["sta"] for r in rs}:
-        x = sorted((r for r in rs if r["sta"] == s), key=lambda r: r["t"])
-        t = np.array([r["t"] for r in x])
-        m = np.array([r["mmsi"] for r in x])
-        e = np.stack([np.clip(r["e"], -1, 8) for r in x])
-        for i, r in enumerate(x):
-            k = (np.abs(t - t[i]) < days * 86400) & (m != m[i])
-            if k.sum() < 20:
-                k = m != m[i]
-            mu = e[k].mean(0)
-            mb = mu[0] / np.sqrt(mu[0] @ mu[0])
-            r["b"] = np.clip(r["b"], -1, 8)
-            r["b"] = (r["b"] - np.outer(r["b"] @ mb, mb)).astype(np.float32)
-            r["c"] = np.stack([R.remove_common(e[i, j], mu[j]) for j in range(3)]).astype(np.float32)
-    return rs
+def read_one(r, mu):
+    """Fill in readings for one pass, given the hum spectra mu (whole, first, second)."""
+    c = np.stack([R.remove_common(np.clip(r["e"][j], -1, 8), mu[j]) for j in range(3)])
+    (r["f"], r["s"]), (r["f1"], _), (r["f2"], _) = (R.rate(x, r["L"]) for x in c)
+    unit = mu[0] / np.sqrt(mu[0] @ mu[0])
+    b = np.clip(r["b"], -1, 8)
+    r["m"], r["margin"] = doppler.attribute(b - np.outer(b @ unit, unit), r, r["f"])
+    r["ok"] = bool(abs(np.log(r["f1"] / r["f2"])) < TOL)
+    r["own"] = bool(r["ok"] and abs(r["m"] - 1) <= M_TOL + 1e-6)
+    r["c"] = c.astype(np.float16)
+    return r
 
 
-def read_rates(rs, key="c"):
-    for r in rs:
-        (r["f"], r["s"]), (r["f1"], _), (r["f2"], _) = (R.rate(np.asarray(x, float), r["L"]) for x in r[key])
-        r["ok"] = abs(np.log(r["f1"] / r["f2"])) < TOL
-    return rs
+def readings(folder, a: dt.date, b: dt.date, ghosts=None):
+    """All readings for a..b. Hum is estimated from other ships at the same station within +-30 days.
 
-
-def pair_features(a, b):
-    l, z = R.slide(a["c"][0], b["c"][0])
-    l1, z1 = R.slide(a["c"][1], b["c"][1])
-    l2, z2 = R.slide(a["c"][2], b["c"][2])
-    return {"lag": l, "z": z, "l1": l1, "l2": l2, "zh": min(z1, z2), "comb": float(np.log(b["f"] / a["f"]))}
+    Ghost passes (see scripts/ghosts.py) get the same treatment but never contribute to the hum estimate.
+    """
+    out, pool, have = [], [], set()
+    one = dt.timedelta(1)
+    d = a
+    while d <= b:
+        end = min(d + dt.timedelta(14), b)
+        want = [d + one * k for k in range(-DAYS, (end - d).days + DAYS + 1) if a <= d + one * k <= b]
+        new = [x for x in want if x not in have]
+        pool += _load(folder, new)
+        have.update(new)
+        lo = (want[0] - dt.date(1970, 1, 1)).days * 86400
+        pool = [r for r in pool if r["t"] >= lo]
+        d0, d1 = ((x - dt.date(1970, 1, 1)).days * 86400 for x in (d, end + one))
+        todo = [r for r in pool if d0 <= r["t"] < d1]
+        if ghosts:
+            for g in _load(ghosts, [d + one * k for k in range((end - d).days + 1)]):
+                todo.append({**g, "ghost": True})
+        for s in {r["sta"] for r in todo}:
+            x = [r for r in pool if r["sta"] == s]
+            t, m = np.array([r["t"] for r in x]), np.array([r["mmsi"] for r in x])
+            e = np.stack([np.clip(r["e"], -1, 8) for r in x])
+            for r in (q for q in todo if q["sta"] == s):
+                k = (np.abs(t - r["t"]) < DAYS * 86400) & (m != r["mmsi"])
+                q = read_one(dict(r), e[k].mean(0).astype(float) if k.sum() >= 20 else e[m != r["mmsi"]].mean(0).astype(float))
+                q.pop("e"), q.pop("b")
+                out.append(q)
+        d = end + one
+    return sorted(out, key=lambda r: r["t"])
 
 
 def ship_pairs(rs, gap_h=12.0):
-    """All same-ship pairs of different passes, oldest first."""
-    by = {}
+    """All pairs of different passes of the same ship, oldest first; one row per pair of passes.
+
+    When a pass was read at both stations the reading with the stronger comb is used.
+    """
+    best = {}
     for r in rs:
+        if r["id"] not in best or r["s"] > best[r["id"]]["s"]:
+            best[r["id"]] = r
+    by = {}
+    for r in best.values():
         by.setdefault(r["mmsi"], []).append(r)
     out = []
     for x in by.values():
         x.sort(key=lambda r: r["t"])
-        out += [(a, b) for i, a in enumerate(x) for b in x[i + 1 :] if b["t"] - a["t"] > gap_h * 3600]
+        out += [(p, q) for i, p in enumerate(x) for q in x[i + 1 :] if q["t"] - p["t"] > gap_h * 3600]
     return out
 
 
 def different_ships(rs, n, seed=0, tol=0.15):
-    """Random pairs of different ships of similar length: the false-match population."""
+    """Random pairs of different ships of similar length."""
     rng = np.random.default_rng(seed)
     out = []
     while len(out) < n:
-        i, j = rng.integers(0, len(rs), 2)
-        a, b = rs[i], rs[j]
-        if a["mmsi"] != b["mmsi"] and abs(np.log(a["L"] / b["L"])) < tol:
-            out.append((a, b) if a["t"] < b["t"] else (b, a))
+        p, q = (rs[i] for i in rng.integers(0, len(rs), 2))
+        if p["mmsi"] != q["mmsi"] and abs(np.log(p["L"] / q["L"])) < tol:
+            out.append((p, q) if p["t"] < q["t"] else (q, p))
     return out
+
+
+def ratios(a, b):
+    """ln(rate_b/rate_a) from the two readers, and the slide's z."""
+    lag, z = R.slide(a["c"][0].astype(float), b["c"][0].astype(float))
+    return float(np.log(b["f"] / a["f"])), lag, z

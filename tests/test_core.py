@@ -141,3 +141,23 @@ def test_doppler_attributes_sound_to_the_right_track():
     q = spectra.line_spectra(spectra.dewarp(fixed, t0, tt, r, 0.398, 0.0, half), 8)
     m, margin = doppler.attribute([readers.logspec(b) for b in q], g, 1.40)
     assert abs(m) <= 0.3 and margin < 0
+
+
+def test_grouped_interval_resamples_ships():
+    from shaft_rate import score
+
+    # one ship with 50 identical gains cannot make a tight interval on its own
+    x = np.r_[np.ones(50), -np.ones(3)]
+    g = np.r_[np.zeros(50), [1, 2, 3]]
+    m, lo, hi = score.grouped(x, np.ones(53), g)
+    assert abs(m - 47 / 53) < 1e-9 and lo < 0 < hi
+
+
+def test_predictions_use_no_second_speed(monkeypatch):
+    from shaft_rate import score
+
+    monkeypatch.setattr(score.A, "ratios", lambda a, b: (0.1, 0.1, 9.0))
+    a = {"mmsi": 1, "v": 12.0, "cog": 90.0, "type": 70, "L": 190.0}
+    p, q = (score.table([(a, {**a, "v": v, "cog": 270.0})])["pred"] for v in (10.0, 14.0))
+    assert all(np.allclose(p[k], q[k]) for k in p)
+    assert np.isclose(p["propeller"][0], 0.1 + score.WEST)

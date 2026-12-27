@@ -1,0 +1,96 @@
+"""The marks of PREREG.md. Nothing here is fitted: every coefficient is a constant frozen on development data."""
+import numpy as np
+
+from . import analysis as A
+
+CONSTANT_RATE = ("POLAR ", "ALASKAN ")  # controllable-pitch and diesel-electric fleets: shaft speed does not follow ship speed
+PAIR_TOL = 0.01   # comb ratio and slide must agree within 1%
+Z_STRICT = 8.0    # strict match score for the different-ship test
+WEST = -0.09      # ln(distance per turn), westbound minus eastbound
+TYPICAL = (-0.01, 0.30)  # strong baseline: direction, and pull towards the class's typical speed
+CLASS_KN = {(7, 0): 12.7, (7, 1): 12.3, (8, 0): 11.6, (8, 1): 11.7}  # (AIS type decade, length >= 200 m)
+
+
+def west(r):
+    return float(r["cog"] > 180)
+
+
+def eligible(r):
+    return not r.get("ghost") and 70 <= r["type"] < 90 and not r["name"].startswith(CONSTANT_RATE)
+
+
+def table(pairs):
+    """Per pair: ship, true change y, predictions, error arrays, and whether the pair passes the match rule."""
+    x = np.array([A.ratios(a, b) for a, b in pairs]).reshape(-1, 3)
+    y = np.array([np.log(b["v"] / a["v"]) for a, b in pairs])
+    dw = np.array([west(b) - west(a) for a, b in pairs])
+    pull = np.array([np.log(CLASS_KN[a["type"] // 10, int(a["L"] >= 200)] / a["v"]) for a, _ in pairs])
+    dr = x[:, 0]
+    return {"ship": np.array([a["mmsi"] for a, _ in pairs]), "y": y, "dw": dw, "dr": dr, "z": x[:, 2],
+            "keep": np.abs(dr - x[:, 1]) < PAIR_TOL,
+            "pred": {"propeller": dr + WEST * dw, "nochange": 0 * y, "typical": TYPICAL[0] * dw + TYPICAL[1] * pull,
+                     "propeller_only": dr}}
+
+
+def grouped(num, den, group, n=10000, seed=7):
+    """Ratio sum(num)/sum(den) with a 95% interval from resampling whole ships."""
+    u, i = np.unique(group, return_inverse=True)
+    a, b = np.bincount(i, num), np.bincount(i, den)
+    k = np.random.default_rng(seed).integers(len(u), size=(n, len(u)))
+    s = a[k].sum(1) / np.maximum(b[k].sum(1), 1e-12)
+    return [float(a.sum() / b.sum()), *map(float, np.percentile(s, [2.5, 97.5]))]
+
+
+def halves(rs):
+    f1, f2, m, L = (np.array([r[k] for r in rs], float) for k in ("f1", "f2", "mmsi", "L"))
+    other = (m[:, None] != m[None]) & (np.abs(np.log(L[:, None] / L[None])) < 0.15)
+    chance = float((np.abs(np.log(f1[:, None] / f2[None])) < A.TOL)[other].mean())
+    ok = np.array([r["ok"] for r in rs], float)
+    own = np.array([r["own"] for r in rs], float)
+    one = np.ones(len(rs))
+    return {"n": len(rs), "agree": grouped(ok, one, m), "chance": chance, "own": grouped(own, one, m)}
+
+
+def score(rs, min_pairs, min_ships):
+    al = [r for r in rs if eligible(r)]
+    own = [r for r in al if r["own"]]
+    out = {"a_halves": halves(al)}
+    g = [r for r in rs if r.get("ghost")]
+    out["ghosts"] = {"n": len(g), "agree": sum(r["ok"] for r in g), "own": sum(r["own"] for r in g)}
+
+    t = table(A.ship_pairs(own))
+    k = t["keep"]
+    y, s, one = t["y"][k], t["ship"][k], np.ones(k.sum())
+    e = {n: np.abs(y - p[k]) for n, p in t["pred"].items()}
+    b = {"pairs_before_rule": len(k), "pairs": int(k.sum()), "ships": len(set(s)),
+         "mean_abs_err": {n: float(v.mean()) for n, v in e.items()},
+         "median_abs_err": {n: float(np.median(v)) for n, v in e.items()},
+         "gain_vs_nochange": grouped(e["nochange"] - e["propeller"], one, s),
+         "gain_vs_typical": grouped(e["typical"] - e["propeller"], one, s)}
+    same_way = t["dw"][k] == 0
+    b["same_direction"] = {"pairs": int(same_way.sum()), "corr": float(np.corrcoef(y[same_way], t["dr"][k][same_way])[0, 1]),
+                           **{n: float(e[n][same_way].mean()) for n in ("nochange", "propeller_only")}}
+    enough = b["pairs"] >= min_pairs and b["ships"] >= min_ships
+    b["enough"] = enough
+    out["b_speed"] = b
+
+    d = table(A.different_ships(own, 3000, 1))
+    strict = lambda q: (q["keep"] & (q["z"] >= Z_STRICT)).astype(float)
+    out["c_match"] = {"same": grouped(strict(t), np.ones(len(k)), t["ship"]),
+                      "different": grouped(strict(d), np.ones(3000), d["ship"]),
+                      "loose_same": float(k.mean()), "loose_different": float(d["keep"].mean())}
+
+    by = {}
+    for r in al:
+        by.setdefault(r["id"], {})[r["sta"]] = r
+    two = [v for v in by.values() if len(v) == 2 and all(r["own"] for r in v.values())]
+    polar = [r["f"] * 60 for r in rs if not r.get("ghost") and r["name"].startswith("POLAR ") and r["own"]]
+    out["absolute"] = {"two_sensor_passes": len(two),
+                       "two_sensor_agree": sum(abs(np.log(v["NCBC"]["f"] / v["BACME"]["f"])) < A.TOL for v in two),
+                       "polar_rpm": sorted(round(x, 1) for x in polar)}
+    c = out["c_match"]
+    out["verdict"] = {
+        "a": "pass" if out["a_halves"]["agree"][1] >= 0.40 and out["a_halves"]["agree"][1] >= 5 * out["a_halves"]["chance"] else "fail",
+        "b": "inconclusive" if not enough else "pass" if b["gain_vs_nochange"][1] > 0 and b["gain_vs_typical"][1] > 0 else "fail",
+        "c": "pass" if c["different"][0] <= 0.05 and c["same"][1] > c["different"][0] else "fail"}
+    return out
