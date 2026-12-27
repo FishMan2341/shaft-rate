@@ -124,3 +124,20 @@ def test_pass_geometry_and_speed():
     p, = passes.find(rows, max_cpa=8)
     g = p["sta"]["NCBC"]
     assert g["cpa"] == pytest.approx(3, abs=0.01) and g["v"] == pytest.approx(12, abs=0.01) and g["cog"] == pytest.approx(90, abs=0.1)
+
+
+def test_doppler_attributes_sound_to_the_right_track():
+    from shaft_rate import doppler
+
+    g = {"v": 14.0, "cpa": 4.0, "sta": "NCBC"}
+    half = 1200
+    x, t0, tt, r, _ = ship(1.40, speed_kn=14, cpa=4.0, half=half)
+    own = spectra.line_spectra(spectra.dewarp(x, t0, tt, r, 0.398, 0.0, half), 8)
+    m, margin = doppler.attribute([readers.logspec(b) for b in own], g, 1.40)
+    assert abs(m - 1) <= 0.2 and margin > 0
+    # same track laid over a source that never moves
+    t = np.arange(len(x)) / spectra.FS
+    fixed = sum(0.1 * np.sin(2 * np.pi * 1.40 * k * t + k) for k in range(2, 30)) + np.random.default_rng(1).normal(0, 1, len(t))
+    q = spectra.line_spectra(spectra.dewarp(fixed, t0, tt, r, 0.398, 0.0, half), 8)
+    m, margin = doppler.attribute([readers.logspec(b) for b in q], g, 1.40)
+    assert abs(m) <= 0.3 and margin < 0

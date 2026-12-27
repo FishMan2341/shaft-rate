@@ -61,7 +61,7 @@ def rate(e, length):
 def slide(a, b):
     """ln(rate_b / rate_a) and its z-score, from the shift that best lines the two spectra up."""
     a, b = a[:HI] - a[:HI].mean(), b[:HI] - b[:HI].mean()
-    n = 2 * len(a)
+    n = 16384  # >= twice the spectrum length, and fast
     x = np.fft.irfft(np.fft.rfft(b, n) * np.conj(np.fft.rfft(a, n)), n)
     lags = np.arange(-MAXLAG, MAXLAG + 1)
     x = np.r_[x[-MAXLAG:], x[: MAXLAG + 1]] / np.sqrt(len(a) - np.abs(lags))

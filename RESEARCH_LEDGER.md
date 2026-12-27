@@ -24,3 +24,10 @@ Everything tried in this line of work, in order, failures included.
 All of January-May 2024 counts as exploration.
 
 ## Development stage (2021-2022 data)
+Sensor NV.NCBC (seismometer, 398 m) and, for ships that pass it, NV.BACME (accelerometer, 897 m, 15 km away). Window 1 July 2021 - 30 June 2022, chosen because both sensors were recording. All three components averaged.
+
+11. **Shared hum.** In summer 2021 many ships "read" 84-91 rpm: sensor or platform lines. Removing the average line spectrum of other ships within 30 days fixes this (July-August: 63% to 66% of passes readable at NCBC, cluster gone).
+12. **Ghost control, and it hurt.** Laying real ship tracks over moments with no ship within 12 km, the reader still accepted 43% of windows, because the sensor hears distant ships. So agreement between two halves shows a steady machine was heard, not that it was this ship. The earlier "3% by chance" figure flattered the method.
+13. **Doppler attribution** (`doppler.py`). Measure how much of the ship's own expected Doppler the lines really carry: 1 is this ship, 0 a distant or fixed source. Requiring 0.6-1.4 cuts ghost acceptance from 43% to 1% and keeps 52% of real passes (July-August 2021).
+14. **"False matches" between different ships.** The slide aligns any two harmonic combs and agrees with the independent reading in over half of different-ship pairs. It measures a speed ratio, not identity, so passing it is not a false reading. An identity score from relative line strengths is weak (AUC 0.71). Ship identity comes from AIS.
+15. **Direction.** On 113 early pairs, propeller change alone predicted speed change worse than assuming no change (median 9% against 6%). Pairs going the same way repeat to about 2-5%, but westbound passes cover roughly 10-25% less per turn, plausibly loaded ships meeting ocean weather. Direction must be in both the model and the baseline.
